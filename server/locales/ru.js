@@ -3,6 +3,10 @@
 export default {
   translation: {
     appName: 'Менеджер задач',
+    fields: {
+      email: 'Email',
+      password: 'Пароль',
+    },
     validation: {
       required: 'Не должно быть пустым',
       users: {

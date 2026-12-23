@@ -7,8 +7,8 @@ export default (app) => ({
   route(name) {
     return app.reverse(name);
   },
-  t(key) {
-    return i18next.t(key);
+  t(key, options) {
+    return i18next.t(key, options);
   },
   _,
   getAlertClass(type) {

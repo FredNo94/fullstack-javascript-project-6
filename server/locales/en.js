@@ -3,6 +3,10 @@
 export default {
   translation: {
     appName: 'Fastify Boilerplate',
+    fields: {
+      email: 'Email',
+      password: 'Password',
+    },
     validation: {
       required: 'Must not be empty',
       users: {
