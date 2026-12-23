@@ -10,6 +10,9 @@ export default (app) => ({
   t(key, options) {
     return i18next.t(key, options);
   },
+  language() {
+    return i18next.language;
+  },
   _,
   getAlertClass(type) {
     switch (type) {

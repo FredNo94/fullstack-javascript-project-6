@@ -6,7 +6,7 @@
   const label = it.t(`fields.${it.propertyName}`, { defaultValue: it.propertyName });
 %>
 <div class="mb-4">
-  <label class="mb-1 block font-medium" for="<%= inputId %>"><%= label %></label>
+  <label class="mb-1 block" for="<%= inputId %>"><%= label %></label>
   <input
     class="w-full rounded <%= border %>"
     id="<%= inputId %>"

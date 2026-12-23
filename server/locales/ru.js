@@ -38,6 +38,7 @@ export default {
         signIn: 'Вход',
         signUp: 'Регистрация',
         signOut: 'Выход',
+        copyright: '© Hexlet Ltd, 2021',
       },
     },
     views: {

@@ -2,7 +2,7 @@
 
 export default {
   translation: {
-    appName: 'Fastify Boilerplate',
+    appName: 'Task Manager',
     fields: {
       email: 'Email',
       password: 'Password',
@@ -38,6 +38,7 @@ export default {
         signIn: 'Login',
         signUp: 'Register',
         signOut: 'Logout',
+        copyright: '© Hexlet Ltd, 2021',
       },
     },
     views: {
@@ -52,14 +53,14 @@ export default {
         email: 'Email',
         createdAt: 'Created at',
         new: {
-          submit: 'Register',
+          submit: 'Save',
           signUp: 'Register',
         },
       },
       welcome: {
         index: {
           hello: 'Hello from Hexlet!',
-          description: 'Online programming school',
+          description: 'Practical programming courses',
           more: 'Learn more',
         },
       },

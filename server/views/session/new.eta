@@ -1,8 +1,11 @@
 <% layout("../layouts/application", { header: it.t('views.session.new.signIn') }) %>
-<div class="mx-auto max-w-md rounded bg-white p-8 shadow-sm">
-  <form action="<%= it.route('session') %>" method="post">
-    <%~ include("../mixins/input", { entity: it.signInForm, propertyName: 'email', errors: it.errors, type: 'text' }) %>
-    <%~ include("../mixins/input", { entity: it.signInForm, propertyName: 'password', errors: {}, type: 'password' }) %>
-    <%~ include("../mixins/submit", { value: it.t('views.session.new.submit') }) %>
-  </form>
+<div class="mx-auto max-w-3xl rounded-md bg-white p-8 shadow-sm">
+  <div class="grid items-center gap-6 md:grid-cols-2">
+    <img class="mx-auto hidden w-44 md:block" src="<%= it.assetPath('images/hexlet-sticker.png') %>" alt="">
+    <form action="<%= it.route('session') %>" method="post">
+      <%~ include("../mixins/input", { entity: it.signInForm, propertyName: 'email', errors: it.errors, type: 'text' }) %>
+      <%~ include("../mixins/input", { entity: it.signInForm, propertyName: 'password', errors: {}, type: 'password' }) %>
+      <%~ include("../mixins/submit", { value: it.t('views.session.new.submit') }) %>
+    </form>
+  </div>
 </div>
