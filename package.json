@@ -5,14 +5,15 @@
   "description": "Task Manager",
   "main": "./server/plugin.js",
   "engines": {
-    "node": ">=24"
+    "node": ">=24 <27"
   },
   "scripts": {
     "test": "jest --verbose --runInBand",
     "lint": "oxlint --deny-warnings && oxfmt --check",
     "lint:fix": "oxfmt && oxlint --fix",
     "build": "vite build",
-    "start": "fastify start server/plugin.js -l debug -P -o"
+    "prestart": "node server/db/migrate.js && npm run build",
+    "start": "fastify start server/plugin.js -l debug -P -o -a 0.0.0.0"
   },
   "jest": {
     "modulePathIgnorePatterns": [

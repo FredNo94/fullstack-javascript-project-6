@@ -12,4 +12,4 @@ COPY . .
 ENV NODE_ENV=production
 RUN npm run build
 
-CMD ["bash", "-c", "node server/db/migrate.js && npm start"]
+CMD ["npm", "start"]

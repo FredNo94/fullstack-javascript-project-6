@@ -39,16 +39,14 @@ make build   # сборка стилей в dist/
 
 ## Деплой
 
-Приложение развёрнуто на Render: <!-- ссылка на задеплоенное приложение -->
+Приложение развёрнуто на Render: <https://fullstack-javascript-project-6-ye1h.onrender.com>
+
+Render собирает сервис по `Dockerfile` (образ `node:26-slim`): на этапе сборки ставятся зависимости и собираются стили, при старте контейнера `npm start` применяет миграции и запускает сервер на `0.0.0.0`.
 
 Переменные окружения сервиса на Render:
 
 - `DATABASE_URL` — строка подключения к PostgreSQL (Render Postgres)
 - `SESSION_KEY` — случайная строка длиной не меньше 32 байт
-- `FASTIFY_ADDRESS=0.0.0.0` — адрес, на котором слушает сервер
-- `NODE_VERSION=24.13.1` — версия Node.js
-
-Build Command: `npm install && npm run build`, Start Command: `node server/db/migrate.js && npm start`.
 
 ---
 
