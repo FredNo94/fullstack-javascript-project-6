@@ -4,8 +4,8 @@ import i18next from 'i18next';
 import _ from 'lodash';
 
 export default (app) => ({
-  route(name) {
-    return app.reverse(name);
+  route(name, params) {
+    return app.reverse(name, params);
   },
   t(key, options) {
     return i18next.t(key, options);

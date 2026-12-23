@@ -94,7 +94,11 @@ const registerPlugins = async (app) => {
     },
   });
 
-  fastifyPassport.registerUserDeserializer((user) => findById(app.db, user.id));
+  // null означает, что сессия больше не действительна (например, пользователь удалил аккаунт):
+  // паспорт сбросит её и продолжит обработку запроса как анонимного пользователя
+  fastifyPassport.registerUserDeserializer(
+    async (user) => (await findById(app.db, user.id)) ?? null,
+  );
   fastifyPassport.registerUserSerializer((user) => Promise.resolve(user));
   fastifyPassport.use(new FormStrategy('form', app));
   await app.register(fastifyPassport.initialize());

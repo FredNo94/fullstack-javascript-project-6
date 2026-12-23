@@ -6,7 +6,7 @@ import fastify from 'fastify';
 import init from '../server/plugin.js';
 import encrypt from '../server/lib/secure.js';
 import { runMigrations } from '../server/db/index.js';
-import { findByEmail } from '../server/lib/users.js';
+import { findAll, findByEmail, findById } from '../server/lib/users.js';
 import { getTestData, prepareData } from './helpers/index.js';
 
 describe('test users CRUD', () => {
@@ -28,15 +28,45 @@ describe('test users CRUD', () => {
     await prepareData(app);
   });
 
-  beforeEach(async () => {});
+  const signIn = async (credentials) => {
+    const response = await app.inject({
+      method: 'POST',
+      url: app.reverse('session'),
+      payload: {
+        data: credentials,
+      },
+    });
+    expect(response.statusCode).toBe(302);
+    const [sessionCookie] = response.cookies;
+    return { [sessionCookie.name]: sessionCookie.value };
+  };
 
-  it('index', async () => {
+  const getExistingUser = async () => {
+    const user = await findByEmail(app.db, testData.users.existing.email);
+    return /** @type {any} */ (user);
+  };
+
+  const getUpdatedUser = async () => {
+    const user = await findByEmail(app.db, testData.users.updated.email);
+    return /** @type {any} */ (user);
+  };
+
+  const getOtherUser = async (currentUser) => {
+    const users = await findAll(app.db);
+    return /** @type {any} */ (users.find((user) => user.id !== currentUser.id));
+  };
+
+  it('index is available for anonymous users', async () => {
     const response = await app.inject({
       method: 'GET',
       url: app.reverse('users'),
     });
 
     expect(response.statusCode).toBe(200);
+    const users = await findAll(app.db);
+    users.forEach(({ email }) => expect(response.body).toContain(email));
+    // анонимному пользователю кнопки действий не показываются
+    expect(response.body).not.toContain('/edit');
   });
 
   it('new', async () => {
@@ -46,6 +76,10 @@ describe('test users CRUD', () => {
     });
 
     expect(response.statusCode).toBe(200);
+    expect(response.body).toContain('data[firstName]');
+    expect(response.body).toContain('data[lastName]');
+    expect(response.body).toContain('data[email]');
+    expect(response.body).toContain('data[password]');
   });
 
   it('create', async () => {
@@ -65,6 +99,255 @@ describe('test users CRUD', () => {
     };
     const user = await findByEmail(app.db, params.email);
     expect(user).toMatchObject(expected);
+  });
+
+  it('create with invalid data', async () => {
+    const usersCount = (await findAll(app.db)).length;
+    const invalidVariants = [
+      // пустые поля
+      {},
+      // некорректный email
+      { ...testData.users.new, email: 'invalid-email' },
+      // email уже занят
+      { ...testData.users.new, email: testData.users.existing.email },
+      // слишком короткий пароль
+      { ...testData.users.new, password: '12' },
+    ];
+
+    const responses = await Promise.all(
+      invalidVariants.map((data) =>
+        app.inject({
+          method: 'POST',
+          url: app.reverse('users'),
+          payload: { data },
+        }),
+      ),
+    );
+
+    responses.forEach((response) => {
+      expect(response.statusCode).toBe(200);
+      // флеш-сообщение об ошибке
+      expect(response.body).toContain('role="alert"');
+      // сообщение об ошибке валидации у поля ввода
+      expect(response.body).toContain('border-red-500');
+    });
+    expect(await findAll(app.db)).toHaveLength(usersCount);
+    expect(await findByEmail(app.db, testData.users.new.email)).toMatchObject({
+      email: testData.users.new.email,
+    });
+  });
+
+  it('index shows actions only for the current user', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const currentUser = await getExistingUser();
+    const users = await findAll(app.db);
+    const response = await app.inject({
+      method: 'GET',
+      url: app.reverse('users'),
+      cookies: cookie,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain(`/users/${currentUser.id}/edit`);
+    users
+      .filter((user) => user.id !== currentUser.id)
+      .forEach((user) => {
+        expect(response.body).not.toContain(`/users/${user.id}/edit`);
+        expect(response.body).not.toContain(`action="/users/${user.id}"`);
+      });
+  });
+
+  it('edit is not available for anonymous users', async () => {
+    const currentUser = await getExistingUser();
+    const response = await app.inject({
+      method: 'GET',
+      url: app.reverse('editUser', { id: currentUser.id }),
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe(app.reverse('root'));
+  });
+
+  it('edit is forbidden for another user', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const currentUser = await getExistingUser();
+    const otherUser = await getOtherUser(currentUser);
+    const response = await app.inject({
+      method: 'GET',
+      url: app.reverse('editUser', { id: otherUser.id }),
+      cookies: cookie,
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe(app.reverse('users'));
+    // на странице списка пользователей показывается флеш-сообщение о запрете
+    const [flashCookie] = response.cookies;
+    const indexResponse = await app.inject({
+      method: 'GET',
+      url: app.reverse('users'),
+      cookies: { [flashCookie.name]: flashCookie.value },
+    });
+    expect(indexResponse.body).toContain('You cannot update or delete another user');
+  });
+
+  it('edit own profile', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const currentUser = await getExistingUser();
+    const response = await app.inject({
+      method: 'GET',
+      url: app.reverse('editUser', { id: currentUser.id }),
+      cookies: cookie,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain(currentUser.email);
+    expect(response.body).toContain(currentUser.firstName);
+    expect(response.body).toContain(`action="/users/${currentUser.id}"`);
+  });
+
+  it('update with invalid data', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const currentUser = await getExistingUser();
+    const response = await app.inject({
+      method: 'PATCH',
+      url: app.reverse('updateUser', { id: currentUser.id }),
+      cookies: cookie,
+      payload: {
+        data: { ...testData.users.updated, firstName: '', email: 'invalid-email' },
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain('role="alert"');
+    expect(response.body).toContain('border-red-500');
+    const actualUser = await findById(app.db, currentUser.id);
+    expect(actualUser?.email).toBe(currentUser.email);
+    expect(actualUser?.firstName).toBe(currentUser.firstName);
+  });
+
+  it('update is forbidden for another user', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const currentUser = await getExistingUser();
+    const otherUser = await getOtherUser(currentUser);
+    const response = await app.inject({
+      method: 'PATCH',
+      url: app.reverse('updateUser', { id: otherUser.id }),
+      cookies: cookie,
+      payload: {
+        data: testData.users.updated,
+      },
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe(app.reverse('users'));
+    const actualOtherUser = await findById(app.db, otherUser.id);
+    expect(actualOtherUser).toMatchObject({
+      firstName: otherUser.firstName,
+      lastName: otherUser.lastName,
+      email: otherUser.email,
+      passwordDigest: otherUser.passwordDigest,
+    });
+  });
+
+  it('delete is forbidden for another user', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const currentUser = await getExistingUser();
+    const otherUser = await getOtherUser(currentUser);
+    const response = await app.inject({
+      method: 'DELETE',
+      url: app.reverse('deleteUser', { id: otherUser.id }),
+      cookies: cookie,
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe(app.reverse('users'));
+    expect(await findById(app.db, otherUser.id)).toBeDefined();
+  });
+
+  it('update own profile', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const currentUser = await getExistingUser();
+    const params = testData.users.updated;
+    const response = await app.inject({
+      method: 'PATCH',
+      url: app.reverse('updateUser', { id: currentUser.id }),
+      cookies: cookie,
+      payload: {
+        data: params,
+      },
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe(app.reverse('users'));
+    const expected = {
+      ..._.omit(params, 'password'),
+      passwordDigest: encrypt(params.password),
+    };
+    const actualUser = await findById(app.db, currentUser.id);
+    expect(actualUser).toMatchObject(expected);
+    // старый email больше не используется
+    expect(await findByEmail(app.db, testData.users.existing.email)).toBeUndefined();
+  });
+
+  it('update own profile does not treat own email as taken', async () => {
+    const cookie = await signIn(testData.users.updated);
+    const currentUser = await getUpdatedUser();
+    const params = { ...testData.users.updated, firstName: 'Larry Jr' };
+    const response = await app.inject({
+      method: 'PATCH',
+      url: app.reverse('updateUser', { id: currentUser.id }),
+      cookies: cookie,
+      payload: {
+        data: params,
+      },
+    });
+
+    expect(response.statusCode).toBe(302);
+    const actualUser = await findById(app.db, currentUser.id);
+    expect(actualUser?.firstName).toBe('Larry Jr');
+    expect(actualUser?.email).toBe(testData.users.updated.email);
+  });
+
+  it('update own profile without password keeps the old password', async () => {
+    const cookie = await signIn(testData.users.updated);
+    const currentUser = await getUpdatedUser();
+    const params = { ...testData.users.updated, lastName: 'Changed', password: '' };
+    const response = await app.inject({
+      method: 'PATCH',
+      url: app.reverse('updateUser', { id: currentUser.id }),
+      cookies: cookie,
+      payload: {
+        data: params,
+      },
+    });
+
+    expect(response.statusCode).toBe(302);
+    const actualUser = await findById(app.db, currentUser.id);
+    expect(actualUser?.lastName).toBe('Changed');
+    expect(actualUser?.passwordDigest).toBe(currentUser.passwordDigest);
+  });
+
+  it('delete own profile', async () => {
+    const cookie = await signIn(testData.users.updated);
+    const currentUser = await getUpdatedUser();
+    const response = await app.inject({
+      method: 'DELETE',
+      url: app.reverse('deleteUser', { id: currentUser.id }),
+      cookies: cookie,
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe(app.reverse('users'));
+    expect(await findById(app.db, currentUser.id)).toBeUndefined();
+
+    // после удаления аккаунта сессия перестаёт действовать
+    const indexResponse = await app.inject({
+      method: 'GET',
+      url: app.reverse('users'),
+      cookies: cookie,
+    });
+    expect(indexResponse.statusCode).toBe(200);
+    expect(indexResponse.body).not.toContain(`/users/${currentUser.id}/edit`);
   });
 
   afterAll(async () => {

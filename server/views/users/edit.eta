@@ -1,0 +1,14 @@
+<% layout("../layouts/application", { header: it.t('views.users.edit.title') }) %>
+<div class="mx-auto max-w-3xl rounded-md bg-white p-8 shadow-sm">
+  <div class="grid items-center gap-6 md:grid-cols-2">
+    <img class="mx-auto hidden w-44 md:block" src="<%= it.assetPath('images/hexlet-sticker.png') %>" alt="">
+    <form action="<%= it.route('updateUser', { id: it.user.id }) %>" method="post">
+      <input name="_method" type="hidden" value="patch">
+      <%~ include("../mixins/input", { entity: it.user, propertyName: 'firstName', errors: it.errors, type: 'text' }) %>
+      <%~ include("../mixins/input", { entity: it.user, propertyName: 'lastName', errors: it.errors, type: 'text' }) %>
+      <%~ include("../mixins/input", { entity: it.user, propertyName: 'email', errors: it.errors, type: 'text' }) %>
+      <%~ include("../mixins/input", { entity: it.user, propertyName: 'password', errors: it.errors, type: 'password' }) %>
+      <%~ include("../mixins/submit", { value: it.t('views.users.edit.submit') }) %>
+    </form>
+  </div>
+</div>

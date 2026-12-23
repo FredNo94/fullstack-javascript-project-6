@@ -4,12 +4,15 @@ export default {
   translation: {
     appName: 'Менеджер задач',
     fields: {
+      firstName: 'Имя',
+      lastName: 'Фамилия',
       email: 'Email',
       password: 'Пароль',
     },
     validation: {
       required: 'Не должно быть пустым',
       users: {
+        emailInvalid: 'Некорректный email',
         emailTaken: 'Этот email уже зарегистрирован',
         passwordLength: 'Не меньше 3 символов',
       },
@@ -29,6 +32,15 @@ export default {
           error: 'Не удалось зарегистрировать',
           success: 'Пользователь успешно зарегистрирован',
         },
+        update: {
+          error: 'Не удалось изменить пользователя',
+          success: 'Пользователь успешно изменён',
+        },
+        delete: {
+          error: 'Не удалось удалить пользователя',
+          success: 'Пользователь успешно удалён',
+        },
+        denied: 'Вы не можете редактировать или удалять другого пользователя',
       },
       authError: 'Доступ запрещён! Пожалуйста, авторизируйтесь.',
     },
@@ -50,11 +62,24 @@ export default {
       },
       users: {
         id: 'ID',
+        fullName: 'Полное имя',
         email: 'Email',
         createdAt: 'Дата создания',
+        actions: 'Действия',
+        index: {
+          title: 'Пользователи',
+        },
         new: {
           submit: 'Сохранить',
           signUp: 'Регистрация',
+        },
+        edit: {
+          title: 'Изменение пользователя',
+          submit: 'Изменить',
+        },
+        buttons: {
+          edit: 'Изменить',
+          delete: 'Удалить',
         },
       },
       welcome: {

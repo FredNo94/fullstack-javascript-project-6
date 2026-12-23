@@ -3,6 +3,8 @@
   <div class="grid items-center gap-6 md:grid-cols-2">
     <img class="mx-auto hidden w-44 md:block" src="<%= it.assetPath('images/hexlet-sticker.png') %>" alt="">
     <form action="<%= it.route('users') %>" method="post">
+      <%~ include("../mixins/input", { entity: it.user, propertyName: 'firstName', errors: it.errors, type: 'text' }) %>
+      <%~ include("../mixins/input", { entity: it.user, propertyName: 'lastName', errors: it.errors, type: 'text' }) %>
       <%~ include("../mixins/input", { entity: it.user, propertyName: 'email', errors: it.errors, type: 'text' }) %>
       <%~ include("../mixins/input", { entity: it.user, propertyName: 'password', errors: it.errors, type: 'password' }) %>
       <%~ include("../mixins/submit", { value: it.t('views.users.new.submit') }) %>
