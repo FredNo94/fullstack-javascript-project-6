@@ -13,7 +13,7 @@ build:
 	npm run build
 
 prepare:
-	cp -n .env.example .env || true
+	node -e "const fs=require('node:fs');fs.existsSync('.env')||fs.copyFileSync('.env.example','.env')"
 
 # Бэкенд и пересборка стилей идут параллельно с подписанным выводом; падение одного гасит оба
 start:
