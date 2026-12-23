@@ -10,20 +10,45 @@
 
 ## Стек
 
-- JavaScript
+- JavaScript, Node.js 24+
+- Fastify, Eta, i18next
+- Drizzle ORM, PostgreSQL (локально — встроенный PGlite)
+- Tailwind CSS, Vite
+- Jest, oxlint, oxfmt
 
 ## Установка
 
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
+Нужен Node.js 24 или новее и GNU Make. Для локальной работы отдельная база не требуется: без `DATABASE_URL` приложение использует встроенный PGlite и хранит данные в каталоге `.pglite/`.
 
 ```bash
 git clone https://github.com/FredNo94/fullstack-javascript-project-6.git
 cd fullstack-javascript-project-6
+make setup
 ```
+
+`make setup` создаёт `.env` из `.env.example` (если его ещё нет), ставит зависимости, собирает стили и применяет миграции. Переменные окружения описаны в `.env.example`: `SESSION_KEY` — ключ для подписи сессий, `DATABASE_URL` — строка подключения к PostgreSQL (в продакшене обязательна).
 
 ## Использование
 
-<!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
+```bash
+make start   # сервер и сборка стилей в watch-режиме, http://localhost:3000
+make test    # тесты
+make lint    # линтер и проверка форматирования
+make build   # сборка стилей в dist/
+```
+
+## Деплой
+
+Приложение развёрнуто на Render: <!-- ссылка на задеплоенное приложение -->
+
+Переменные окружения сервиса на Render:
+
+- `DATABASE_URL` — строка подключения к PostgreSQL (Render Postgres)
+- `SESSION_KEY` — случайная строка длиной не меньше 32 байт
+- `FASTIFY_ADDRESS=0.0.0.0` — адрес, на котором слушает сервер
+- `NODE_VERSION=24.13.1` — версия Node.js
+
+Build Command: `npm install && npm run build`, Start Command: `node server/db/migrate.js && npm start`.
 
 ---
 
