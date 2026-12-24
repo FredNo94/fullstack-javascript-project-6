@@ -7,6 +7,7 @@ export default {
       firstName: 'Имя',
       lastName: 'Фамилия',
       email: 'Email',
+      name: 'Наименование',
       password: 'Пароль',
     },
     validation: {
@@ -42,11 +43,26 @@ export default {
         },
         denied: 'Вы не можете редактировать или удалять другого пользователя',
       },
+      statuses: {
+        create: {
+          error: 'Не удалось создать статус',
+          success: 'Статус успешно создан',
+        },
+        update: {
+          error: 'Не удалось изменить статус',
+          success: 'Статус успешно изменён',
+        },
+        delete: {
+          error: 'Не удалось удалить статус',
+          success: 'Статус успешно удалён',
+        },
+      },
       authError: 'Доступ запрещён! Пожалуйста, авторизируйтесь.',
     },
     layouts: {
       application: {
         users: 'Пользователи',
+        statuses: 'Статусы',
         signIn: 'Вход',
         signUp: 'Регистрация',
         signOut: 'Выход',
@@ -75,6 +91,27 @@ export default {
         },
         edit: {
           title: 'Изменение пользователя',
+          submit: 'Изменить',
+        },
+        buttons: {
+          edit: 'Изменить',
+          delete: 'Удалить',
+        },
+      },
+      statuses: {
+        id: 'ID',
+        name: 'Наименование',
+        createdAt: 'Дата создания',
+        index: {
+          title: 'Статусы',
+          create: 'Создать статус',
+        },
+        new: {
+          title: 'Создание статуса',
+          submit: 'Создать',
+        },
+        edit: {
+          title: 'Изменение статуса',
           submit: 'Изменить',
         },
         buttons: {

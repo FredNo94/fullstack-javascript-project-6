@@ -7,6 +7,7 @@ export default {
       firstName: 'First name',
       lastName: 'Last name',
       email: 'Email',
+      name: 'Name',
       password: 'Password',
     },
     validation: {
@@ -42,11 +43,26 @@ export default {
         },
         denied: 'You cannot update or delete another user',
       },
+      statuses: {
+        create: {
+          error: 'Failed to create status',
+          success: 'Status created successfully',
+        },
+        update: {
+          error: 'Failed to update status',
+          success: 'Status updated successfully',
+        },
+        delete: {
+          error: 'Failed to delete status',
+          success: 'Status deleted successfully',
+        },
+      },
       authError: 'Access denied! Please login',
     },
     layouts: {
       application: {
         users: 'Users',
+        statuses: 'Statuses',
         signIn: 'Login',
         signUp: 'Register',
         signOut: 'Logout',
@@ -75,6 +91,27 @@ export default {
         },
         edit: {
           title: 'Edit user',
+          submit: 'Edit',
+        },
+        buttons: {
+          edit: 'Edit',
+          delete: 'Delete',
+        },
+      },
+      statuses: {
+        id: 'ID',
+        name: 'Name',
+        createdAt: 'Created at',
+        index: {
+          title: 'Statuses',
+          create: 'Create status',
+        },
+        new: {
+          title: 'Create status',
+          submit: 'Create',
+        },
+        edit: {
+          title: 'Edit status',
           submit: 'Edit',
         },
         buttons: {

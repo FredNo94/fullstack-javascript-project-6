@@ -1,0 +1,7 @@
+<% layout("../layouts/application", { header: it.t('views.statuses.new.title') }) %>
+<div class="mx-auto max-w-3xl rounded-md bg-white p-8 shadow-sm">
+  <form action="<%= it.route('statuses') %>" method="post">
+    <%~ include("../mixins/input", { entity: it.status, propertyName: 'name', errors: it.errors, type: 'text' }) %>
+    <%~ include("../mixins/submit", { value: it.t('views.statuses.new.submit') }) %>
+  </form>
+</div>

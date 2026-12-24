@@ -16,5 +16,13 @@
       "email": "larry_kulas@outlook.com",
       "password": "new-password"
     }
+  },
+  "statuses": {
+    "new": {
+      "name": "В ожидании"
+    },
+    "updated": {
+      "name": "Отменено"
+    }
   }
 }
