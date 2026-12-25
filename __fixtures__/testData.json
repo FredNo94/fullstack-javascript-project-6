@@ -24,5 +24,19 @@
     "updated": {
       "name": "Отменено"
     }
+  },
+  "tasks": {
+    "new": {
+      "name": "Сделать домашнее задание",
+      "description": "Описание новой задачи",
+      "statusId": 1,
+      "executorId": 3
+    },
+    "updated": {
+      "name": "Сделать домашнее задание (исправлено)",
+      "description": "Обновлённое описание задачи",
+      "statusId": 2,
+      "executorId": ""
+    }
   }
 }

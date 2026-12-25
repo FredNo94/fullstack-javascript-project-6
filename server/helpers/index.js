@@ -26,6 +26,9 @@ export default (app) => ({
         throw new Error(`Unknown flash type: '${type}'`);
     }
   },
+  fullName(user) {
+    return [user?.firstName, user?.lastName].filter(Boolean).join(' ');
+  },
   formatDate(str) {
     const date = new Date(str);
     return date.toLocaleString();

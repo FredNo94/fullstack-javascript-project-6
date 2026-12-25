@@ -17,6 +17,10 @@ export default {
         emailTaken: 'Этот email уже зарегистрирован',
         passwordLength: 'Не меньше 3 символов',
       },
+      tasks: {
+        statusNotFound: 'Статус не найден',
+        executorNotFound: 'Исполнитель не найден',
+      },
     },
     flash: {
       session: {
@@ -54,7 +58,22 @@ export default {
         },
         delete: {
           error: 'Не удалось удалить статус',
+          errorTask: 'Нельзя удалить статус связанный с задачей',
           success: 'Статус успешно удалён',
+        },
+      },
+      tasks: {
+        create: {
+          error: 'Не удалось создать задачу',
+          success: 'Задача успешно создана',
+        },
+        update: {
+          error: 'Не удалось изменить задачу',
+          success: 'Задача успешно изменена',
+        },
+        delete: {
+          error: 'Не удалось удалить задачу',
+          success: 'Задача успешно удалена',
         },
       },
       authError: 'Доступ запрещён! Пожалуйста, авторизируйтесь.',
@@ -63,6 +82,7 @@ export default {
       application: {
         users: 'Пользователи',
         statuses: 'Статусы',
+        tasks: 'Задачи',
         signIn: 'Вход',
         signUp: 'Регистрация',
         signOut: 'Выход',
@@ -112,6 +132,31 @@ export default {
         },
         edit: {
           title: 'Изменение статуса',
+          submit: 'Изменить',
+        },
+        buttons: {
+          edit: 'Изменить',
+          delete: 'Удалить',
+        },
+      },
+      tasks: {
+        id: 'ID',
+        name: 'Наименование',
+        description: 'Описание',
+        status: 'Статус',
+        creator: 'Автор',
+        executor: 'Исполнитель',
+        createdAt: 'Дата создания',
+        index: {
+          title: 'Задачи',
+          create: 'Создать задачу',
+        },
+        new: {
+          title: 'Создание задачи',
+          submit: 'Создать',
+        },
+        edit: {
+          title: 'Изменение задачи',
           submit: 'Изменить',
         },
         buttons: {

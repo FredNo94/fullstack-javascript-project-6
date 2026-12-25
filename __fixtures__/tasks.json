@@ -1,0 +1,23 @@
+[
+  {
+    "name": "Подготовить отчёт",
+    "description": "Задача из демонстрации",
+    "statusId": 1,
+    "creatorId": 1,
+    "executorId": 1
+  },
+  {
+    "name": "Настроить деплой",
+    "description": "Настроить автоматическую выкладку приложения",
+    "statusId": 2,
+    "creatorId": 1,
+    "executorId": null
+  },
+  {
+    "name": "Починить фильтр задач",
+    "description": null,
+    "statusId": 3,
+    "creatorId": 3,
+    "executorId": 3
+  }
+]

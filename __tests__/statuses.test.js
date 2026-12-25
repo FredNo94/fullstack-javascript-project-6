@@ -285,6 +285,23 @@ describe('test statuses CRUD', () => {
     expect(indexResponse.body).toContain('Status deleted successfully');
   });
 
+  it('delete is forbidden for a status linked to a task', async () => {
+    const cookie = await signIn(testData.users.existing);
+    // первый статус из фикстур используется задачами из фикстур
+    const [status] = await findAll(app.db);
+    const response = await app.inject({
+      method: 'DELETE',
+      url: app.reverse('deleteStatus', { id: status.id }),
+      cookies: cookie,
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe(app.reverse('statuses'));
+    expect(await findById(app.db, status.id)).toBeDefined();
+    const indexResponse = await followFlash(response, app.reverse('statuses'));
+    expect(indexResponse.body).toContain('Impossible to delete status connected to a task');
+  });
+
   it('returns 404 for unknown status', async () => {
     const cookie = await signIn(testData.users.existing);
     const unknownId = 999999;

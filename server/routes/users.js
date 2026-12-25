@@ -3,6 +3,7 @@
 import _ from 'lodash';
 import i18next from 'i18next';
 import { create, findAll, findById, remove, update, validate } from '../lib/users.js';
+import { existsByUser } from '../lib/tasks.js';
 
 const getUserId = (req) => Number(req.params.id);
 const getCurrentUserId = (req) => _.get(req, 'user.id', null);
@@ -116,6 +117,13 @@ export default (app) => {
 
         if (!isSelf(req, userId)) {
           req.flash('error', i18next.t('flash.users.denied'));
+          reply.redirect(app.reverse('users'));
+          return reply;
+        }
+
+        // пользователя, связанного хотя бы с одной задачей, удалить нельзя
+        if (await existsByUser(app.db, userId)) {
+          req.flash('error', i18next.t('flash.users.delete.error'));
           reply.redirect(app.reverse('users'));
           return reply;
         }

@@ -350,6 +350,44 @@ describe('test users CRUD', () => {
     expect(indexResponse.body).not.toContain(`/users/${currentUser.id}/edit`);
   });
 
+  it('cannot delete a user linked to a task', async () => {
+    const cookie = await signIn(testData.users.new);
+    const currentUser = await findByEmail(app.db, testData.users.new.email);
+    // пользователь создаёт задачу и становится связан с ней как автор
+    const createResponse = await app.inject({
+      method: 'POST',
+      url: app.reverse('tasks'),
+      cookies: cookie,
+      payload: {
+        data: {
+          name: 'Задача пользователя',
+          description: '',
+          statusId: 1,
+          executorId: '',
+        },
+      },
+    });
+    expect(createResponse.statusCode).toBe(302);
+
+    const response = await app.inject({
+      method: 'DELETE',
+      url: app.reverse('deleteUser', { id: currentUser.id }),
+      cookies: cookie,
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe(app.reverse('users'));
+    // пользователь не удалён, а флеш-сообщение говорит об ошибке
+    expect(await findById(app.db, currentUser.id)).toBeDefined();
+    const [flashCookie] = response.cookies;
+    const indexResponse = await app.inject({
+      method: 'GET',
+      url: app.reverse('users'),
+      cookies: { [flashCookie.name]: flashCookie.value },
+    });
+    expect(indexResponse.body).toContain('Failed to delete user');
+  });
+
   afterAll(async () => {
     await app.close();
   });

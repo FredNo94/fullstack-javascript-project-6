@@ -3,6 +3,7 @@
 import _ from 'lodash';
 import i18next from 'i18next';
 import { create, findAll, findById, remove, update, validate } from '../lib/statuses.js';
+import { existsByStatus } from '../lib/tasks.js';
 
 const getStatusId = (req) => Number(req.params.id);
 const getFormData = (req) => _.get(req.body, 'data', {});
@@ -92,6 +93,13 @@ export default (app) => {
       const status = await findById(app.db, statusId);
       if (!status) {
         return reply.callNotFound();
+      }
+
+      // статус, связанный хотя бы с одной задачей, удалить нельзя
+      if (await existsByStatus(app.db, statusId)) {
+        req.flash('error', i18next.t('flash.statuses.delete.errorTask'));
+        reply.redirect(app.reverse('statuses'));
+        return reply;
       }
 
       await remove(app.db, statusId);

@@ -17,6 +17,10 @@ export default {
         emailTaken: 'This email is already registered',
         passwordLength: 'Must be at least 3 characters',
       },
+      tasks: {
+        statusNotFound: 'Status not found',
+        executorNotFound: 'Executor not found',
+      },
     },
     flash: {
       session: {
@@ -54,7 +58,22 @@ export default {
         },
         delete: {
           error: 'Failed to delete status',
+          errorTask: 'Impossible to delete status connected to a task',
           success: 'Status deleted successfully',
+        },
+      },
+      tasks: {
+        create: {
+          error: 'Failed to create task',
+          success: 'Task created successfully',
+        },
+        update: {
+          error: 'Failed to update task',
+          success: 'Task updated successfully',
+        },
+        delete: {
+          error: 'Failed to delete task',
+          success: 'Task deleted successfully',
         },
       },
       authError: 'Access denied! Please login',
@@ -63,6 +82,7 @@ export default {
       application: {
         users: 'Users',
         statuses: 'Statuses',
+        tasks: 'Tasks',
         signIn: 'Login',
         signUp: 'Register',
         signOut: 'Logout',
@@ -112,6 +132,31 @@ export default {
         },
         edit: {
           title: 'Edit status',
+          submit: 'Edit',
+        },
+        buttons: {
+          edit: 'Edit',
+          delete: 'Delete',
+        },
+      },
+      tasks: {
+        id: 'ID',
+        name: 'Name',
+        description: 'Description',
+        status: 'Status',
+        creator: 'Creator',
+        executor: 'Executor',
+        createdAt: 'Created at',
+        index: {
+          title: 'Tasks',
+          create: 'Create task',
+        },
+        new: {
+          title: 'Create task',
+          submit: 'Create',
+        },
+        edit: {
+          title: 'Edit task',
           submit: 'Edit',
         },
         buttons: {
