@@ -333,6 +333,82 @@ describe('test tasks CRUD', () => {
     });
   });
 
+  it('index filters tasks by label without duplicates', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const currentUser = await findByEmail(app.db, testData.users.existing.email);
+    const tasksUrl = app.reverse('tasks');
+
+    // задача сразу с двумя метками не должна выводиться дважды при фильтре по одной из них
+    const created = await create(app.db, {
+      name: 'Задача с двумя метками',
+      description: '',
+      statusId: 3,
+      executorId: null,
+      labelIds: [1, 3],
+      creatorId: currentUser.id,
+    });
+    const response = await app.inject({
+      method: 'GET',
+      url: `${tasksUrl}?labelId=1`,
+      cookies: cookie,
+    });
+
+    expect(response.statusCode).toBe(200);
+    const occurrences = response.body.split(`href="/tasks/${created.id}"`).length - 1;
+    expect(occurrences).toBe(1);
+    // метка есть только у этих задач, поэтому остальные не выводятся
+    expect(response.body).toContain('Подготовить отчёт');
+    expect(response.body).toContain('Задача с двумя метками');
+    expect(response.body).not.toContain('Настроить деплой');
+    expect(response.body).not.toContain('Починить фильтр задач');
+  });
+
+  it('index combines creator filter with other filters', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const currentUser = await findByEmail(app.db, testData.users.existing.email);
+    const otherUser = (await findAllUsers(app.db)).find((user) => user.id !== currentUser.id);
+    const tasksUrl = app.reverse('tasks');
+
+    const myTask = await create(app.db, {
+      name: 'Моя задача в работе',
+      description: '',
+      statusId: 1,
+      executorId: 1,
+      labelIds: [2],
+      creatorId: currentUser.id,
+    });
+    // такая же задача другого автора нужна, чтобы проверить чекбокс вместе с остальными фильтрами
+    const otherTask = await create(app.db, {
+      name: 'Чужая задача в работе',
+      description: '',
+      statusId: 1,
+      executorId: 1,
+      labelIds: [2],
+      creatorId: otherUser.id,
+    });
+
+    const filteredResponse = await app.inject({
+      method: 'GET',
+      url: `${tasksUrl}?statusId=1&executorId=1&labelId=2&isCreatorUser=on`,
+      cookies: cookie,
+    });
+    expect(filteredResponse.statusCode).toBe(200);
+    expect(filteredResponse.body).toContain('Моя задача в работе');
+    expect(filteredResponse.body).toContain(`href="/tasks/${myTask.id}"`);
+    expect(filteredResponse.body).not.toContain('Чужая задача в работе');
+    expect(filteredResponse.body).not.toContain(`href="/tasks/${otherTask.id}"`);
+
+    // без чекбокса под те же фильтры подходят задачи обоих авторов
+    const allResponse = await app.inject({
+      method: 'GET',
+      url: `${tasksUrl}?statusId=1&executorId=1&labelId=2`,
+      cookies: cookie,
+    });
+    expect(allResponse.statusCode).toBe(200);
+    expect(allResponse.body).toContain('Моя задача в работе');
+    expect(allResponse.body).toContain('Чужая задача в работе');
+  });
+
   it('create', async () => {
     const cookie = await signIn(testData.users.existing);
     const currentUser = await findByEmail(app.db, testData.users.existing.email);
