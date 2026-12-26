@@ -1,6 +1,6 @@
 // @ts-check
 
-import { eq, or } from 'drizzle-orm';
+import { and, eq, exists, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import i18next from 'i18next';
 import { labels, taskStatuses, tasks, tasksLabels, users } from '../db/schema.js';
@@ -37,7 +37,41 @@ const present = (row) => ({
   executor: row.executor?.id ? row.executor : null,
 });
 
-export const findAll = async (db) => (await selectTasks(db).orderBy(tasks.id)).map(present);
+// условия фильтра списка задач; незаданные значения означают отсутствие ограничения
+const buildFilterConditions = (db, { statusId, executorId, creatorId, labelId }) => {
+  const conditions = [];
+
+  if (statusId !== undefined) {
+    conditions.push(eq(tasks.statusId, statusId));
+  }
+  if (executorId !== undefined) {
+    conditions.push(eq(tasks.executorId, executorId));
+  }
+  if (creatorId !== undefined) {
+    conditions.push(eq(tasks.creatorId, creatorId));
+  }
+  // метка связана с задачей через m2m, поэтому наличие связи проверяем подзапросом,
+  // чтобы join не размножал строки задач
+  if (labelId !== undefined) {
+    conditions.push(
+      exists(
+        db
+          .select({ taskId: tasksLabels.taskId })
+          .from(tasksLabels)
+          .where(and(eq(tasksLabels.taskId, tasks.id), eq(tasksLabels.labelId, labelId))),
+      ),
+    );
+  }
+
+  return conditions;
+};
+
+export const findAll = async (db, filters = {}) => {
+  const conditions = buildFilterConditions(db, filters);
+  const query = selectTasks(db);
+  const filteredQuery = conditions.length > 0 ? query.where(and(...conditions)) : query;
+  return (await filteredQuery.orderBy(tasks.id)).map(present);
+};
 
 export const findById = async (db, id) => {
   const [row] = await selectTasks(db).where(eq(tasks.id, id));

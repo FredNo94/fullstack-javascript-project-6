@@ -184,11 +184,16 @@ export default {
         status: 'Status',
         creator: 'Creator',
         executor: 'Executor',
+        label: 'Label',
         labels: 'Labels',
         createdAt: 'Created at',
         index: {
           title: 'Tasks',
           create: 'Create task',
+          filter: {
+            isCreatorUser: 'Only my tasks',
+            submit: 'Show',
+          },
         },
         new: {
           title: 'Create task',

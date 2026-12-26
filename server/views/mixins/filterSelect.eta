@@ -1,0 +1,12 @@
+<%
+  const isSelected = (value) => String(value) === String(it.value ?? '');
+%>
+<div>
+  <label class="mb-1 block" for="<%= it.id %>"><%= it.label %></label>
+  <select class="w-full rounded border-gray-300" id="<%= it.id %>" name="<%= it.name %>">
+    <option value=""<% if (isSelected('')) { %> selected<% } %>></option>
+    <% it.options.forEach((option) => { %>
+    <option value="<%= option.value %>"<% if (isSelected(option.value)) { %> selected<% } %>><%= option.label %></option>
+    <% }) %>
+  </select>
+</div>

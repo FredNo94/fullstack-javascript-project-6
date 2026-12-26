@@ -184,11 +184,16 @@ export default {
         status: 'Статус',
         creator: 'Автор',
         executor: 'Исполнитель',
+        label: 'Метка',
         labels: 'Метки',
         createdAt: 'Дата создания',
         index: {
           title: 'Задачи',
           create: 'Создать задачу',
+          filter: {
+            isCreatorUser: 'Только мои задачи',
+            submit: 'Показать',
+          },
         },
         new: {
           title: 'Создание задачи',

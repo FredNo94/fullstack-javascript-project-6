@@ -1,5 +1,21 @@
 <% layout("../layouts/application", { header: it.t('views.tasks.index.title') }) %>
 <a class="inline-block rounded bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700" href="<%= it.route('newTask') %>"><%= it.t('views.tasks.index.create') %></a>
+<div class="mt-4 rounded-md bg-white p-4 shadow-sm">
+  <form action="<%= it.route('tasks') %>" method="get">
+    <div class="grid gap-4 md:grid-cols-3">
+      <%~ include("../mixins/filterSelect", { id: 'data_status', name: 'statusId', label: it.t('views.tasks.status'), options: it.statusOptions, value: it.filter.statusId }) %>
+      <%~ include("../mixins/filterSelect", { id: 'data_executor', name: 'executorId', label: it.t('views.tasks.executor'), options: it.userOptions, value: it.filter.executorId }) %>
+      <%~ include("../mixins/filterSelect", { id: 'data_label', name: 'labelId', label: it.t('views.tasks.label'), options: it.labelOptions, value: it.filter.labelId }) %>
+    </div>
+    <label class="mt-4 flex items-center gap-2" for="data_isCreatorUser">
+      <input class="rounded border-gray-300" id="data_isCreatorUser" name="isCreatorUser" type="checkbox" value="on"<% if (it.filter.isCreatorUser) { %> checked<% } %>>
+      <%= it.t('views.tasks.index.filter.isCreatorUser') %>
+    </label>
+    <div class="mt-4">
+      <%~ include("../mixins/submit", { value: it.t('views.tasks.index.filter.submit') }) %>
+    </div>
+  </form>
+</div>
 <div class="overflow-x-auto">
 <table class="mt-5 w-full bg-white text-left">
   <thead>

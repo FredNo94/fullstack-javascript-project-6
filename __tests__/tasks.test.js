@@ -4,7 +4,7 @@ import fastify from 'fastify';
 
 import init from '../server/plugin.js';
 import { runMigrations } from '../server/db/index.js';
-import { findAll, findById } from '../server/lib/tasks.js';
+import { create, findAll, findById } from '../server/lib/tasks.js';
 import { findAll as findAllLabels } from '../server/lib/labels.js';
 import { findAll as findAllStatuses } from '../server/lib/statuses.js';
 import { findAll as findAllUsers, findByEmail } from '../server/lib/users.js';
@@ -178,6 +178,158 @@ describe('test tasks CRUD', () => {
       expect(response.body).toContain(`/tasks/${task.id}/edit`);
       // чужие задачи удалять нельзя, поэтому кнопки удаления нет
       expect(response.body).not.toContain(`action="/tasks/${task.id}"`);
+    });
+  });
+
+  it('index shows filter form', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const response = await app.inject({
+      method: 'GET',
+      url: app.reverse('tasks'),
+      cookies: cookie,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain('action="/tasks" method="get"');
+    // селекты фильтра: статус, исполнитель и метка
+    expect(response.body).toContain('id="data_status" name="statusId"');
+    expect(response.body).toContain('for="data_status">Status</label>');
+    expect(response.body).toContain('id="data_executor" name="executorId"');
+    expect(response.body).toContain('for="data_executor">Executor</label>');
+    expect(response.body).toContain('id="data_label" name="labelId"');
+    expect(response.body).toContain('for="data_label">Label</label>');
+    // чекбокс «только мои задачи» и кнопка «показать»
+    expect(response.body).toContain('id="data_isCreatorUser" name="isCreatorUser"');
+    expect(response.body).toContain('Only my tasks');
+    expect(response.body).toContain('value="Show"');
+
+    const statuses = await findAllStatuses(app.db);
+    statuses.forEach((status) => {
+      expect(response.body).toContain(`>${status.name}</option>`);
+    });
+    const users = await findAllUsers(app.db);
+    users.forEach((user) => {
+      expect(response.body).toContain(`>${user.firstName} ${user.lastName}</option>`);
+    });
+    const labels = await findAllLabels(app.db);
+    labels.forEach((label) => {
+      expect(response.body).toContain(`>${label.name}</option>`);
+    });
+  });
+
+  it('index filters tasks', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const tasksUrl = app.reverse('tasks');
+    // у задач из фикстур разные статусы, исполнители и метки
+    const fixturesTasks = await findAll(app.db);
+    const taskNames = fixturesTasks.map(({ name }) => name);
+
+    const expectVisibleTasks = (response, visibleTaskNames) => {
+      expect(response.statusCode).toBe(200);
+      const visibleNames = taskNames.filter((name) => visibleTaskNames.includes(name));
+      const hiddenNames = taskNames.filter((name) => !visibleTaskNames.includes(name));
+      visibleNames.forEach((name) => expect(response.body).toContain(name));
+      hiddenNames.forEach((name) => expect(response.body).not.toContain(name));
+    };
+
+    expectVisibleTasks(
+      await app.inject({ method: 'GET', url: `${tasksUrl}?statusId=1`, cookies: cookie }),
+      ['Подготовить отчёт'],
+    );
+    expectVisibleTasks(
+      await app.inject({ method: 'GET', url: `${tasksUrl}?executorId=3`, cookies: cookie }),
+      ['Починить фильтр задач'],
+    );
+    expectVisibleTasks(
+      await app.inject({ method: 'GET', url: `${tasksUrl}?labelId=2`, cookies: cookie }),
+      ['Настроить деплой'],
+    );
+    // условия фильтра объединяются
+    expectVisibleTasks(
+      await app.inject({
+        method: 'GET',
+        url: `${tasksUrl}?statusId=1&executorId=1&labelId=1`,
+        cookies: cookie,
+      }),
+      ['Подготовить отчёт'],
+    );
+    expectVisibleTasks(
+      await app.inject({
+        method: 'GET',
+        url: `${tasksUrl}?statusId=1&executorId=3`,
+        cookies: cookie,
+      }),
+      [],
+    );
+  });
+
+  it('index filters tasks by creator', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const currentUser = await findByEmail(app.db, testData.users.existing.email);
+    const tasksUrl = app.reverse('tasks');
+    const fixturesTasks = await findAll(app.db);
+
+    // у текущего пользователя нет задач из фикстур
+    const emptyResponse = await app.inject({
+      method: 'GET',
+      url: `${tasksUrl}?isCreatorUser=on`,
+      cookies: cookie,
+    });
+    expect(emptyResponse.statusCode).toBe(200);
+    fixturesTasks.forEach((task) => {
+      expect(emptyResponse.body).not.toContain(task.name);
+    });
+
+    const created = await create(app.db, {
+      name: 'Задача текущего пользователя',
+      description: 'Описание',
+      statusId: 1,
+      executorId: null,
+      labelIds: [],
+      creatorId: currentUser.id,
+    });
+    const response = await app.inject({
+      method: 'GET',
+      url: `${tasksUrl}?isCreatorUser=on`,
+      cookies: cookie,
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain('Задача текущего пользователя');
+    expect(response.body).toContain(`href="/tasks/${created.id}"`);
+    fixturesTasks.forEach((task) => {
+      expect(response.body).not.toContain(task.name);
+    });
+  });
+
+  it('index keeps filter values in form', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const tasksUrl = app.reverse('tasks');
+    const response = await app.inject({
+      method: 'GET',
+      url: `${tasksUrl}?statusId=1&executorId=1&labelId=1&isCreatorUser=on`,
+      cookies: cookie,
+    });
+
+    expect(response.statusCode).toBe(200);
+    // выбранные значения остаются в форме после отправки
+    expect(response.body).toContain('<option value="1" selected>В работе</option>');
+    expect(response.body).toContain('<option value="1" selected>Elbert Abshire</option>');
+    expect(response.body).toContain('<option value="1" selected>Важное</option>');
+    expect(response.body).toContain(
+      'id="data_isCreatorUser" name="isCreatorUser" type="checkbox" value="on" checked>',
+    );
+
+    // пустые и некорректные значения фильтра игнорируются
+    const invalidResponse = await app.inject({
+      method: 'GET',
+      url: `${tasksUrl}?statusId=unknown&executorId=0&labelId=&isCreatorUser=`,
+      cookies: cookie,
+    });
+    expect(invalidResponse.statusCode).toBe(200);
+    const tasks = await findAll(app.db);
+    tasks.forEach((task) => {
+      expect(invalidResponse.body).toContain(task.name);
     });
   });
 

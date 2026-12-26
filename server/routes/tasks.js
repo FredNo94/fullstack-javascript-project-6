@@ -22,7 +22,36 @@ const findTargetTaskId = (req, reply) => {
 
 const getFullName = (user) => `${user.firstName} ${user.lastName}`.trim();
 
-// варианты для селектов «Статус», «Исполнитель» и «Метки» в форме задачи
+const getQueryValue = (query, name) => {
+  const value = query[name];
+  return Array.isArray(value) ? value[0] : value;
+};
+
+const parseId = (value) => {
+  const id = Number(value);
+  return Number.isInteger(id) && id > 0 ? id : undefined;
+};
+
+// чекбокс «Только мои задачи» отправляет значение «on», когда отмечен
+const parseFlag = (value) => {
+  if (value === undefined || value === null) {
+    return false;
+  }
+  return !['', '0', 'false', 'off'].includes(String(value).toLowerCase());
+};
+
+// значения фильтра из query-строки: пустые и некорректные значения игнорируются
+const getFilter = (req) => {
+  const query = req.query ?? {};
+  return {
+    statusId: parseId(getQueryValue(query, 'statusId')),
+    executorId: parseId(getQueryValue(query, 'executorId')),
+    labelId: parseId(getQueryValue(query, 'labelId')),
+    isCreatorUser: parseFlag(getQueryValue(query, 'isCreatorUser')),
+  };
+};
+
+// варианты для селектов «Статус», «Исполнитель» и «Метка» в форме задачи и в фильтре списка
 const getSelectOptions = async (app) => {
   const [statuses, users, allLabels] = await Promise.all([
     findAllStatuses(app.db),
@@ -42,8 +71,19 @@ export default (app) => {
 
   app
     .get('/tasks', options('tasks'), async (req, reply) => {
-      const allTasks = await findAll(app.db);
-      reply.render('tasks/index', { tasks: allTasks, currentUserId: getCurrentUserId(req) });
+      const filter = getFilter(req);
+      const currentUserId = getCurrentUserId(req);
+      const [tasks, selectOptions] = await Promise.all([
+        findAll(app.db, {
+          statusId: filter.statusId,
+          executorId: filter.executorId,
+          labelId: filter.labelId,
+          // «Только мои задачи» ограничивает выборку задачами, где текущий пользователь — автор
+          creatorId: filter.isCreatorUser ? currentUserId : undefined,
+        }),
+        getSelectOptions(app),
+      ]);
+      reply.render('tasks/index', { tasks, filter, currentUserId, ...selectOptions });
       return reply;
     })
     .get('/tasks/new', options('newTask'), async (_req, reply) => {
