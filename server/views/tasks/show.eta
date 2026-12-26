@@ -6,6 +6,9 @@
   <div class="md:border-l md:border-gray-200 md:pl-6">
     <div class="mb-4 flex flex-wrap gap-1">
       <span class="rounded bg-red-600 px-2 py-0.5 text-sm font-medium text-white"><%= it.task.status.name %></span>
+      <% it.task.labels.forEach((label) => { %>
+      <span class="rounded bg-sky-500 px-2 py-0.5 text-sm font-medium text-white"><%= label.name %></span>
+      <% }) %>
     </div>
     <div class="mb-2 flex flex-wrap gap-2">
       <span class="text-gray-500"><%= it.t('views.tasks.creator') %></span>

@@ -5,6 +5,7 @@ import fastify from 'fastify';
 import init from '../server/plugin.js';
 import { runMigrations } from '../server/db/index.js';
 import { findAll, findById } from '../server/lib/tasks.js';
+import { findAll as findAllLabels } from '../server/lib/labels.js';
 import { findAll as findAllStatuses } from '../server/lib/statuses.js';
 import { findAll as findAllUsers, findByEmail } from '../server/lib/users.js';
 import { getTestData, prepareData } from './helpers/index.js';
@@ -135,13 +136,18 @@ describe('test tasks CRUD', () => {
     expect(response.body).toContain('id="data_statusId"');
     expect(response.body).toContain('data[executorId]');
     expect(response.body).toContain('id="data_executorId"');
+    // метки выбираются из мультиселекта
+    expect(response.body).toContain('data[labelIds]');
+    expect(response.body).toContain('id="data_labelIds"');
+    expect(response.body).toContain('multiple');
     // подписи полей формы
     expect(response.body).toContain('for="data_name">Name</label>');
     expect(response.body).toContain('for="data_description">Description</label>');
     expect(response.body).toContain('for="data_statusId">Status</label>');
     expect(response.body).toContain('for="data_executorId">Executor</label>');
+    expect(response.body).toContain('for="data_labelIds">Labels</label>');
 
-    // в селектах есть все статусы и пользователи
+    // в селектах есть все статусы, пользователи и метки
     const statuses = await findAllStatuses(app.db);
     statuses.forEach((status) => {
       expect(response.body).toContain(`>${status.name}</option>`);
@@ -149,6 +155,10 @@ describe('test tasks CRUD', () => {
     const users = await findAllUsers(app.db);
     users.forEach((user) => {
       expect(response.body).toContain(`>${user.firstName} ${user.lastName}</option>`);
+    });
+    const labels = await findAllLabels(app.db);
+    labels.forEach((label) => {
+      expect(response.body).toContain(`>${label.name}</option>`);
     });
   });
 
@@ -196,9 +206,36 @@ describe('test tasks CRUD', () => {
     });
     expect(task.status.name).toBe('В работе');
     expect(`${task.executor.firstName} ${task.executor.lastName}`).toBe('Nona Murray');
+    // выбранные метки сохранились
+    const taskDetails = await findById(app.db, task.id);
+    expect(taskDetails.labels.map(({ id }) => id)).toEqual(params.labelIds);
+    expect(taskDetails.labels.map(({ name }) => name)).toEqual(['Важное', 'Документация']);
     // флеш-сообщение об успешном создании
     const indexResponse = await followFlash(response, app.reverse('tasks'));
     expect(indexResponse.body).toContain('Task created successfully');
+  });
+
+  it('create ignores duplicate labels', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const params = {
+      ...testData.tasks.new,
+      name: 'Задача с дублями меток',
+      labelIds: [1, 1, 3, 3],
+    };
+    const response = await app.inject({
+      method: 'POST',
+      url: app.reverse('tasks'),
+      cookies: cookie,
+      payload: {
+        data: params,
+      },
+    });
+
+    expect(response.statusCode).toBe(302);
+    const task = await findTaskByName(params.name);
+    const taskDetails = await findById(app.db, task.id);
+    // связь с меткой создаётся один раз
+    expect(taskDetails.labels.map(({ id }) => id)).toEqual([1, 3]);
   });
 
   it('create with invalid data', async () => {
@@ -217,6 +254,10 @@ describe('test tasks CRUD', () => {
       { ...testData.tasks.new, statusId: 999999 },
       // несуществующий исполнитель
       { ...testData.tasks.new, executorId: 999999 },
+      // несуществующая метка
+      { ...testData.tasks.new, labelIds: [999999] },
+      // метка не является числом
+      { ...testData.tasks.new, labelIds: ['unknown'] },
     ];
 
     const responses = await Promise.all(
@@ -263,6 +304,14 @@ describe('test tasks CRUD', () => {
       `${taskWithExecutor.executor.firstName} ${taskWithExecutor.executor.lastName}`,
     );
     expect(response.body).toContain(`/tasks/${taskWithExecutor.id}/edit`);
+    // метки задачи выводятся бейджами рядом со статусом
+    const taskDetails = await findById(app.db, taskWithExecutor.id);
+    expect(taskDetails.labels.length).toBeGreaterThan(0);
+    taskDetails.labels.forEach((label) => {
+      expect(response.body).toContain(
+        `<span class="rounded bg-sky-500 px-2 py-0.5 text-sm font-medium text-white">${label.name}</span>`,
+      );
+    });
 
     const responseWithoutExecutor = await app.inject({
       method: 'GET',
@@ -279,7 +328,8 @@ describe('test tasks CRUD', () => {
 
   it('edit page', async () => {
     const cookie = await signIn(testData.users.existing);
-    const task = await findTaskByName('Настроить деплой');
+    const foundTask = await findTaskByName('Настроить деплой');
+    const task = await findById(app.db, foundTask.id);
     const response = await app.inject({
       method: 'GET',
       url: app.reverse('editTask', { id: task.id }),
@@ -294,6 +344,14 @@ describe('test tasks CRUD', () => {
     expect(response.body).toContain('value="patch"');
     // выбранный статус задачи отмечен в селекте
     expect(response.body).toContain(`<option value="${task.statusId}" selected>`);
+    // выбранные метки задачи отмечены в мультиселекте
+    expect(response.body).toContain('name="data[labelIds]"');
+    expect(response.body).toContain('multiple');
+    task.labels.forEach((label) => {
+      expect(response.body).toContain(
+        `<option value="${label.id}" selected>${label.name}</option>`,
+      );
+    });
   });
 
   it('update with invalid data', async () => {
@@ -342,8 +400,31 @@ describe('test tasks CRUD', () => {
       // создатель задачи не меняется
       creatorId: task.creatorId,
     });
+    // набор меток задачи заменён на выбранный в форме
+    expect(actualTask.labels.map(({ id }) => id)).toEqual(params.labelIds);
     const indexResponse = await followFlash(response, app.reverse('tasks'));
     expect(indexResponse.body).toContain('Task updated successfully');
+  });
+
+  it('update with unknown label', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const task = await findTaskByName(testData.tasks.updated.name);
+    const response = await app.inject({
+      method: 'PATCH',
+      url: app.reverse('updateTask', { id: task.id }),
+      cookies: cookie,
+      payload: {
+        data: { ...testData.tasks.updated, labelIds: [999999] },
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain('role="alert"');
+    expect(response.body).toContain('Failed to update task');
+    expect(response.body).toContain('Label not found');
+    // набор меток задачи не изменился
+    const actualTask = await findById(app.db, task.id);
+    expect(actualTask.labels.map(({ id }) => id)).toEqual(testData.tasks.updated.labelIds);
   });
 
   it('update is allowed for a non-creator user', async () => {
@@ -359,6 +440,7 @@ describe('test tasks CRUD', () => {
           description: 'Обновлённое описание',
           statusId: 3,
           executorId: 1,
+          labelIds: [3],
         },
       },
     });
@@ -373,6 +455,7 @@ describe('test tasks CRUD', () => {
       // автор задачи остался прежним
       creatorId: task.creatorId,
     });
+    expect(actualTask.labels.map(({ id }) => id)).toEqual([3]);
   });
 
   it('delete is forbidden for a non-creator user', async () => {

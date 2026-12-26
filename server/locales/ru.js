@@ -20,6 +20,7 @@ export default {
       tasks: {
         statusNotFound: 'Статус не найден',
         executorNotFound: 'Исполнитель не найден',
+        labelNotFound: 'Метка не найдена',
       },
     },
     flash: {
@@ -76,12 +77,28 @@ export default {
           success: 'Задача успешно удалена',
         },
       },
+      labels: {
+        create: {
+          error: 'Не удалось создать метку',
+          success: 'Метка успешно создана',
+        },
+        update: {
+          error: 'Не удалось изменить метку',
+          success: 'Метка успешно изменена',
+        },
+        delete: {
+          error: 'Не удалось удалить метку',
+          errorTask: 'Нельзя удалить метку связанную с задачей',
+          success: 'Метка успешно удалена',
+        },
+      },
       authError: 'Доступ запрещён! Пожалуйста, авторизируйтесь.',
     },
     layouts: {
       application: {
         users: 'Пользователи',
         statuses: 'Статусы',
+        labels: 'Метки',
         tasks: 'Задачи',
         signIn: 'Вход',
         signUp: 'Регистрация',
@@ -139,6 +156,27 @@ export default {
           delete: 'Удалить',
         },
       },
+      labels: {
+        id: 'ID',
+        name: 'Наименование',
+        createdAt: 'Дата создания',
+        index: {
+          title: 'Метки',
+          create: 'Создать метку',
+        },
+        new: {
+          title: 'Создание метки',
+          submit: 'Создать',
+        },
+        edit: {
+          title: 'Изменение метки',
+          submit: 'Изменить',
+        },
+        buttons: {
+          edit: 'Изменить',
+          delete: 'Удалить',
+        },
+      },
       tasks: {
         id: 'ID',
         name: 'Наименование',
@@ -146,6 +184,7 @@ export default {
         status: 'Статус',
         creator: 'Автор',
         executor: 'Исполнитель',
+        labels: 'Метки',
         createdAt: 'Дата создания',
         index: {
           title: 'Задачи',

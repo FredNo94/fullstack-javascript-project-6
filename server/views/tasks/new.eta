@@ -5,6 +5,7 @@
     <%~ include("../mixins/textarea", { entity: it.task, propertyName: 'description', label: it.t('views.tasks.description'), errors: it.errors }) %>
     <%~ include("../mixins/select", { entity: it.task, propertyName: 'statusId', label: it.t('views.tasks.status'), options: it.statusOptions, errors: it.errors }) %>
     <%~ include("../mixins/select", { entity: it.task, propertyName: 'executorId', label: it.t('views.tasks.executor'), options: it.userOptions, errors: it.errors }) %>
+    <%~ include("../mixins/select", { entity: it.task, propertyName: 'labelIds', label: it.t('views.tasks.labels'), options: it.labelOptions, errors: it.errors, multiple: true }) %>
     <%~ include("../mixins/submit", { value: it.t('views.tasks.new.submit') }) %>
   </form>
 </div>

@@ -3,6 +3,7 @@
 import _ from 'lodash';
 import i18next from 'i18next';
 import { create, findAll, findById, remove, update, validate } from '../lib/tasks.js';
+import { findAll as findAllLabels } from '../lib/labels.js';
 import { findAll as findAllStatuses } from '../lib/statuses.js';
 import { findAll as findAllUsers } from '../lib/users.js';
 
@@ -21,12 +22,17 @@ const findTargetTaskId = (req, reply) => {
 
 const getFullName = (user) => `${user.firstName} ${user.lastName}`.trim();
 
-// варианты для селектов «Статус» и «Исполнитель» в форме задачи
+// варианты для селектов «Статус», «Исполнитель» и «Метки» в форме задачи
 const getSelectOptions = async (app) => {
-  const [statuses, users] = await Promise.all([findAllStatuses(app.db), findAllUsers(app.db)]);
+  const [statuses, users, allLabels] = await Promise.all([
+    findAllStatuses(app.db),
+    findAllUsers(app.db),
+    findAllLabels(app.db),
+  ]);
   return {
     statusOptions: statuses.map(({ id, name }) => ({ value: id, label: name })),
     userOptions: users.map((user) => ({ value: user.id, label: getFullName(user) })),
+    labelOptions: allLabels.map(({ id, name }) => ({ value: id, label: name })),
   };
 };
 
@@ -57,7 +63,8 @@ export default (app) => {
       }
 
       const selectOptions = await getSelectOptions(app);
-      reply.render('tasks/edit', { task, errors: {}, ...selectOptions });
+      const taskWithLabelIds = { ...task, labelIds: task.labels.map(({ id }) => id) };
+      reply.render('tasks/edit', { task: taskWithLabelIds, errors: {}, ...selectOptions });
       return reply;
     })
     .get('/tasks/:id', options('task'), async (req, reply) => {

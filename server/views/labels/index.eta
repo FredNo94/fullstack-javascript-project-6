@@ -1,0 +1,34 @@
+<% layout("../layouts/application", { header: it.t('views.labels.index.title') }) %>
+<a class="inline-block rounded bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700" href="<%= it.route('newLabel') %>"><%= it.t('views.labels.index.create') %></a>
+<div class="overflow-x-auto">
+<table class="mt-5 w-full bg-white text-left">
+  <thead>
+    <tr>
+      <th class="px-3 py-3"><%= it.t('views.labels.id') %></th>
+      <th class="px-3 py-3"><%= it.t('views.labels.name') %></th>
+      <th class="px-3 py-3"><%= it.t('views.labels.createdAt') %></th>
+      <th class="px-3 py-3"></th>
+    </tr>
+  </thead>
+  <tbody>
+    <% it.labels.forEach((label) => { %>
+    <tr class="odd:bg-gray-50">
+      <td class="px-3 py-2"><%= label.id %></td>
+      <td class="px-3 py-2"><%= label.name %></td>
+      <td class="px-3 py-2"><%= it.formatDate(label.createdAt) %></td>
+      <td class="px-3 py-2">
+        <div class="flex items-center gap-2">
+          <a class="rounded bg-blue-600 px-4 py-1 font-medium text-white hover:bg-blue-700" href="<%= it.route('editLabel', { id: label.id }) %>"><%= it.t('views.labels.buttons.edit') %></a>
+          <%~ include("../mixins/buttonTo", {
+            action: it.route('deleteLabel', { id: label.id }),
+            method: 'delete',
+            class: 'cursor-pointer rounded bg-red-600 px-4 py-1 font-medium text-white hover:bg-red-700',
+            value: it.t('views.labels.buttons.delete'),
+          }) %>
+        </div>
+      </td>
+    </tr>
+    <% }) %>
+  </tbody>
+</table>
+</div>

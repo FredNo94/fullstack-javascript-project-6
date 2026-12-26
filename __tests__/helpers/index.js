@@ -3,7 +3,7 @@
 import { URL } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
-import { taskStatuses, tasks, users } from '../../server/db/schema.js';
+import { labels, taskStatuses, tasks, tasksLabels, users } from '../../server/db/schema.js';
 
 const getFixturePath = (filename) => path.join('..', '..', '__fixtures__', filename);
 const readFixture = (filename) =>
@@ -16,5 +16,7 @@ export const prepareData = async (app) => {
   // получаем данные из фикстур и заполняем БД
   await app.db.insert(users).values(getFixtureData('users.json'));
   await app.db.insert(taskStatuses).values(getFixtureData('statuses.json'));
+  await app.db.insert(labels).values(getFixtureData('labels.json'));
   await app.db.insert(tasks).values(getFixtureData('tasks.json'));
+  await app.db.insert(tasksLabels).values(getFixtureData('tasksLabels.json'));
 };

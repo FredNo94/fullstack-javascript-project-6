@@ -20,6 +20,7 @@ export default {
       tasks: {
         statusNotFound: 'Status not found',
         executorNotFound: 'Executor not found',
+        labelNotFound: 'Label not found',
       },
     },
     flash: {
@@ -76,12 +77,28 @@ export default {
           success: 'Task deleted successfully',
         },
       },
+      labels: {
+        create: {
+          error: 'Failed to create label',
+          success: 'Label created successfully',
+        },
+        update: {
+          error: 'Failed to update label',
+          success: 'Label updated successfully',
+        },
+        delete: {
+          error: 'Failed to delete label',
+          errorTask: 'Impossible to delete label connected to a task',
+          success: 'Label deleted successfully',
+        },
+      },
       authError: 'Access denied! Please login',
     },
     layouts: {
       application: {
         users: 'Users',
         statuses: 'Statuses',
+        labels: 'Labels',
         tasks: 'Tasks',
         signIn: 'Login',
         signUp: 'Register',
@@ -139,6 +156,27 @@ export default {
           delete: 'Delete',
         },
       },
+      labels: {
+        id: 'ID',
+        name: 'Name',
+        createdAt: 'Created at',
+        index: {
+          title: 'Labels',
+          create: 'Create label',
+        },
+        new: {
+          title: 'Create label',
+          submit: 'Create',
+        },
+        edit: {
+          title: 'Edit label',
+          submit: 'Edit',
+        },
+        buttons: {
+          edit: 'Edit',
+          delete: 'Delete',
+        },
+      },
       tasks: {
         id: 'ID',
         name: 'Name',
@@ -146,6 +184,7 @@ export default {
         status: 'Status',
         creator: 'Creator',
         executor: 'Executor',
+        labels: 'Labels',
         createdAt: 'Created at',
         index: {
           title: 'Tasks',

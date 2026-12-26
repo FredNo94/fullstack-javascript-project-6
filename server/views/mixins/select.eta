@@ -3,13 +3,20 @@
   const hasError = !it._.isEmpty(propertyErrors);
   const inputId = `data_${it.propertyName}`;
   const border = hasError ? 'border-red-500' : 'border-gray-300';
+  const isMultiple = Boolean(it.multiple);
   const currentValue = it._.get(it.entity ?? {}, it.propertyName);
-  const isSelected = (value) => String(value) === String(currentValue ?? '');
+  const isEmptyValue = (value) => value === undefined || value === null || value === '';
+  const selectedValues = isMultiple
+    ? Array.isArray(currentValue) ? currentValue : isEmptyValue(currentValue) ? [] : [currentValue]
+    : [currentValue ?? ''];
+  const isSelected = (value) => selectedValues.some((selected) => String(selected) === String(value));
 %>
 <div class="mb-4">
   <label class="mb-1 block" for="<%= inputId %>"><%= it.label %></label>
-  <select class="w-full rounded <%= border %>" id="<%= inputId %>" name="data[<%= it.propertyName %>]">
+  <select class="w-full rounded <%= border %>" id="<%= inputId %>" name="data[<%= it.propertyName %>]"<% if (isMultiple) { %> multiple<% } %>>
+    <% if (!isMultiple) { %>
     <option value="" <% if (isSelected('')) { %>selected<% } %>></option>
+    <% } %>
     <% it.options.forEach((option) => { %>
     <option value="<%= option.value %>" <% if (isSelected(option.value)) { %>selected<% } %>><%= option.label %></option>
     <% }) %>

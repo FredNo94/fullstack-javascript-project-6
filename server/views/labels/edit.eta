@@ -1,0 +1,8 @@
+<% layout("../layouts/application", { header: it.t('views.labels.edit.title') }) %>
+<div class="mx-auto max-w-3xl rounded-md bg-white p-8 shadow-sm">
+  <form action="<%= it.route('updateLabel', { id: it.label.id }) %>" method="post">
+    <input name="_method" type="hidden" value="patch">
+    <%~ include("../mixins/input", { entity: it.label, propertyName: 'name', errors: it.errors, type: 'text' }) %>
+    <%~ include("../mixins/submit", { value: it.t('views.labels.edit.submit') }) %>
+  </form>
+</div>

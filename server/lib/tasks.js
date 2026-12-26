@@ -3,7 +3,8 @@
 import { eq, or } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import i18next from 'i18next';
-import { taskStatuses, tasks, users } from '../db/schema.js';
+import { labels, taskStatuses, tasks, tasksLabels, users } from '../db/schema.js';
+import { findByIds as findLabelsByIds } from './labels.js';
 import { findById as findStatusById } from './statuses.js';
 import { findById as findUserById } from './users.js';
 
@@ -40,7 +41,16 @@ export const findAll = async (db) => (await selectTasks(db).orderBy(tasks.id)).m
 
 export const findById = async (db, id) => {
   const [row] = await selectTasks(db).where(eq(tasks.id, id));
-  return row ? present(row) : undefined;
+  if (!row) {
+    return undefined;
+  }
+  const taskLabels = await db
+    .select({ id: labels.id, name: labels.name })
+    .from(tasksLabels)
+    .innerJoin(labels, eq(tasksLabels.labelId, labels.id))
+    .where(eq(tasksLabels.taskId, id))
+    .orderBy(labels.id);
+  return { ...present(row), labels: taskLabels };
 };
 
 const normalize = (data) => ({
@@ -50,16 +60,54 @@ const normalize = (data) => ({
   executorId: data.executorId ? Number(data.executorId) : null,
 });
 
+// из формы мультиселекта метки приходят массивом строк, из тестов — массивом чисел
+const normalizeLabelIds = (data) => {
+  const raw = data?.labelIds;
+  const values = Array.isArray(raw)
+    ? raw
+    : raw === undefined || raw === null || raw === ''
+      ? []
+      : [raw];
+  const ids = values
+    .filter((value) => value !== '' && value !== null && value !== undefined)
+    .map(Number);
+  // дубликаты нарушили бы первичный ключ tasks_labels
+  return [...new Set(ids)];
+};
+
+const insertLabels = async (tx, taskId, labelIds) => {
+  if (labelIds.length === 0) {
+    return;
+  }
+  await tx.insert(tasksLabels).values(labelIds.map((labelId) => ({ taskId, labelId })));
+};
+
 export const create = (db, data) =>
-  db.insert(tasks).values({ ...normalize(data), creatorId: data.creatorId });
+  db.transaction(async (tx) => {
+    const [task] = await tx
+      .insert(tasks)
+      .values({ ...normalize(data), creatorId: data.creatorId })
+      .returning({ id: tasks.id });
+    await insertLabels(tx, task.id, normalizeLabelIds(data));
+    return task;
+  });
 
 export const update = (db, id, data) =>
-  db
-    .update(tasks)
-    .set({ ...normalize(data), updatedAt: new Date() })
-    .where(eq(tasks.id, id));
+  db.transaction(async (tx) => {
+    await tx
+      .update(tasks)
+      .set({ ...normalize(data), updatedAt: new Date() })
+      .where(eq(tasks.id, id));
+    // набор меток задачи заменяется целиком
+    await tx.delete(tasksLabels).where(eq(tasksLabels.taskId, id));
+    await insertLabels(tx, id, normalizeLabelIds(data));
+  });
 
-export const remove = (db, id) => db.delete(tasks).where(eq(tasks.id, id));
+export const remove = (db, id) =>
+  db.transaction(async (tx) => {
+    await tx.delete(tasksLabels).where(eq(tasksLabels.taskId, id));
+    await tx.delete(tasks).where(eq(tasks.id, id));
+  });
 
 // используется, чтобы не удалить статус, на который ссылаются задачи
 export const existsByStatus = async (db, statusId) => {
@@ -79,6 +127,16 @@ export const existsByUser = async (db, userId) => {
     .where(or(eq(tasks.creatorId, userId), eq(tasks.executorId, userId)))
     .limit(1);
   return Boolean(task);
+};
+
+// используется, чтобы не удалить метку, связанную хотя бы с одной задачей
+export const existsByLabel = async (db, labelId) => {
+  const [link] = await db
+    .select({ taskId: tasksLabels.taskId })
+    .from(tasksLabels)
+    .where(eq(tasksLabels.labelId, labelId))
+    .limit(1);
+  return Boolean(link);
 };
 
 /**
@@ -111,6 +169,16 @@ export const validate = async (db, data) => {
       : undefined;
     if (!user) {
       errors.executorId = [{ message: i18next.t('validation.tasks.executorNotFound') }];
+    }
+  }
+
+  const labelIds = normalizeLabelIds(data);
+  if (labelIds.length > 0) {
+    const allIdsAreValid = labelIds.every((labelId) => Number.isInteger(labelId) && labelId > 0);
+    const existingLabels = allIdsAreValid ? await findLabelsByIds(db, labelIds) : [];
+    const existingIds = new Set(existingLabels.map(({ id }) => id));
+    if (labelIds.some((labelId) => !existingIds.has(labelId))) {
+      errors.labelIds = [{ message: i18next.t('validation.tasks.labelNotFound') }];
     }
   }
 
