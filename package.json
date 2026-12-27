@@ -20,7 +20,8 @@
       "<rootDir>/__tests__/helpers/"
     ],
     "setupFiles": [
-      "dotenv/config"
+      "dotenv/config",
+      "<rootDir>/jest.setup.js"
     ]
   },
   "license": "ISC",
@@ -33,6 +34,7 @@
     "@fastify/static": "^10.1.7",
     "@fastify/view": "^12.0.1",
     "@hexlet/fastify-method-override": "git+https://github.com/hexlet-components/fastify-method-override.git",
+    "@sentry/node": "^11.29.0",
     "drizzle-orm": "^1.0.0-beta.22",
     "eta": "^4.6.0",
     "fastify": "^5.12.7",

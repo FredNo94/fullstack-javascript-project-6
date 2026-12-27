@@ -1,5 +1,8 @@
 // @ts-check
 
+// Sentry должен быть инициализирован первым импортом, до всего остального кода приложения
+import './instrument.js';
+
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import fastifyStatic from '@fastify/static';
