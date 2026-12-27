@@ -1,5 +1,9 @@
 setup: prepare install build db-migrate
 
+# Создаёт .env из .env.example со случайным SESSION_KEY (если .env ещё нет)
+prepare:
+	node -e "const fs=require('node:fs');if(fs.existsSync('.env'))process.exit(0);const key=require('node:crypto').randomBytes(32).toString('hex');const content=fs.readFileSync('.env.example','utf8').split('\n').map((line)=>line.startsWith('SESSION_KEY=')?'SESSION_KEY='+key:line).join('\n');fs.writeFileSync('.env',content);"
+
 install:
 	npm install
 
@@ -11,9 +15,6 @@ db-generate:
 
 build:
 	npm run build
-
-prepare:
-	node -e "const fs=require('node:fs');fs.existsSync('.env')||fs.copyFileSync('.env.example','.env')"
 
 # Бэкенд и пересборка стилей идут параллельно с подписанным выводом; падение одного гасит оба
 start:

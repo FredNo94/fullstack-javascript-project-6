@@ -3,7 +3,7 @@
 import { eq } from 'drizzle-orm';
 import i18next from 'i18next';
 import { users } from '../db/schema.js';
-import encrypt from './secure.js';
+import { checkPassword, hashPassword, isLegacyDigest } from './secure.js';
 
 const minPasswordLength = 3;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -20,17 +20,34 @@ export const findById = async (db, id) => {
   return user;
 };
 
-export const verifyPassword = (user, password) => encrypt(password) === user.passwordDigest;
+/**
+ * Проверяет пару email/пароль и возвращает пользователя или null.
+ * Старые SHA-256 хеши (формат заготовки курса) принимаются, а при успешном входе
+ * прозрачно заменяются на bcrypt — так существующие пользователи сохраняют доступ.
+ */
+export const verifyCredentials = async (db, email, password) => {
+  const user = await findByEmail(db, email);
+  if (!user || !(await checkPassword(password, user.passwordDigest))) {
+    return null;
+  }
 
-export const create = (db, { firstName, lastName, email, password }) =>
+  if (isLegacyDigest(user.passwordDigest)) {
+    const passwordDigest = await hashPassword(password);
+    await db.update(users).set({ passwordDigest }).where(eq(users.id, user.id));
+  }
+
+  return user;
+};
+
+export const create = async (db, { firstName, lastName, email, password }) =>
   db.insert(users).values({
     firstName,
     lastName,
     email,
-    passwordDigest: encrypt(password),
+    passwordDigest: await hashPassword(password),
   });
 
-export const update = (db, id, { firstName, lastName, email, password }) => {
+export const update = async (db, id, { firstName, lastName, email, password }) => {
   /** @type {{ firstName: string, lastName: string, email: string, updatedAt: Date, passwordDigest?: string }} */
   const values = {
     firstName,
@@ -40,7 +57,7 @@ export const update = (db, id, { firstName, lastName, email, password }) => {
   };
 
   if (password) {
-    values.passwordDigest = encrypt(password);
+    values.passwordDigest = await hashPassword(password);
   }
 
   return db.update(users).set(values).where(eq(users.id, id));

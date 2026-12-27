@@ -3,6 +3,7 @@
 // Sentry должен быть инициализирован первым импортом, до всего остального кода приложения
 import './instrument.js';
 
+import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import fastifyStatic from '@fastify/static';
@@ -85,13 +86,25 @@ const setUpDatabase = (app) => {
   app.addHook('onClose', () => closeDb(db));
 };
 
+// Ключ шифрования сессионных cookie — 32 случайных байта в hex (переменная SESSION_KEY).
+// Если переменная не задана, генерируем случайный ключ на старте: приложение работает,
+// но сессии не переживут перезапуск, зато никогда не используется общедоступный ключ.
+const resolveSessionKey = (app) => {
+  if (process.env.SESSION_KEY) {
+    return process.env.SESSION_KEY;
+  }
+
+  app.log.warn('SESSION_KEY не задан: используется случайный ключ, сессии не переживут перезапуск');
+  return crypto.randomBytes(32).toString('hex');
+};
+
 const registerPlugins = async (app) => {
   setUpDatabase(app);
   await app.register(fastifySensible);
   await app.register(fastifyReverseRoutes);
   await app.register(fastifyFormbody, { parser: qs.parse });
   await app.register(fastifySecureSession, {
-    secret: process.env.SESSION_KEY,
+    secret: resolveSessionKey(app),
     cookie: {
       path: '/',
     },

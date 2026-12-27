@@ -1,10 +1,12 @@
 // @ts-check
 
 import _ from 'lodash';
+import crypto from 'node:crypto';
 import fastify from 'fastify';
 
 import init from '../server/plugin.js';
-import encrypt from '../server/lib/secure.js';
+import { checkPassword, isLegacyDigest } from '../server/lib/secure.js';
+import { users } from '../server/db/schema.js';
 import { runMigrations } from '../server/db/index.js';
 import { findAll, findByEmail, findById } from '../server/lib/users.js';
 import { getTestData, prepareData } from './helpers/index.js';
@@ -93,12 +95,13 @@ describe('test users CRUD', () => {
     });
 
     expect(response.statusCode).toBe(302);
-    const expected = {
-      ..._.omit(params, 'password'),
-      passwordDigest: encrypt(params.password),
-    };
     const user = await findByEmail(app.db, params.email);
-    expect(user).toMatchObject(expected);
+    expect(user).toMatchObject(_.omit(params, 'password'));
+    // пароль хранится bcrypt-хешем со своей солью, а не SHA-256
+    const digest = user?.passwordDigest ?? '';
+    expect(digest.startsWith('$2')).toBe(true);
+    await expect(checkPassword(params.password, digest)).resolves.toBe(true);
+    await expect(checkPassword('another-password', digest)).resolves.toBe(false);
   });
 
   it('create with invalid data', async () => {
@@ -279,12 +282,11 @@ describe('test users CRUD', () => {
 
     expect(response.statusCode).toBe(302);
     expect(response.headers.location).toBe(app.reverse('users'));
-    const expected = {
-      ..._.omit(params, 'password'),
-      passwordDigest: encrypt(params.password),
-    };
     const actualUser = await findById(app.db, currentUser.id);
-    expect(actualUser).toMatchObject(expected);
+    expect(actualUser).toMatchObject(_.omit(params, 'password'));
+    await expect(checkPassword(params.password, actualUser?.passwordDigest ?? '')).resolves.toBe(
+      true,
+    );
     // старый email больше не используется
     expect(await findByEmail(app.db, testData.users.existing.email)).toBeUndefined();
   });
@@ -386,6 +388,38 @@ describe('test users CRUD', () => {
       cookies: { [flashCookie.name]: flashCookie.value },
     });
     expect(indexResponse.body).toContain('Failed to delete user');
+  });
+
+  it('signs in a user with a legacy sha256 digest and upgrades it to bcrypt', async () => {
+    const legacyPassword = 'legacy-password';
+    const email = 'legacy_user@example.com';
+    await app.db.insert(users).values({
+      firstName: 'Legacy',
+      lastName: 'User',
+      email,
+      passwordDigest: crypto.createHash('sha256').update(legacyPassword).digest('hex'),
+    });
+    const legacyUser = await findByEmail(app.db, email);
+    expect(isLegacyDigest(legacyUser?.passwordDigest ?? '')).toBe(true);
+
+    // неверный пароль не пускает и не трогает хеш
+    const failedResponse = await app.inject({
+      method: 'POST',
+      url: app.reverse('session'),
+      payload: { data: { email, password: 'wrong-password' } },
+    });
+    expect(failedResponse.statusCode).toBe(200);
+    const failedUser = await findByEmail(app.db, email);
+    expect(isLegacyDigest(failedUser?.passwordDigest ?? '')).toBe(true);
+
+    // верный пароль пускает: хеш прозрачно заменяется на bcrypt
+    await signIn({ email, password: legacyPassword });
+    const upgradedDigest = (await findByEmail(app.db, email))?.passwordDigest ?? '';
+    expect(isLegacyDigest(upgradedDigest)).toBe(false);
+    await expect(checkPassword(legacyPassword, upgradedDigest)).resolves.toBe(true);
+
+    // повторный вход работает уже по bcrypt-хешу
+    await signIn({ email, password: legacyPassword });
   });
 
   afterAll(async () => {

@@ -2,7 +2,7 @@
 
 import _ from 'lodash';
 import { Strategy } from '@fastify/passport';
-import { findByEmail, verifyPassword } from '../users.js';
+import { verifyCredentials } from '../users.js';
 
 export default class FormStrategy extends Strategy {
   constructor(name, app) {
@@ -17,8 +17,8 @@ export default class FormStrategy extends Strategy {
 
     const email = _.get(request, 'body.data.email', null);
     const password = _.get(request, 'body.data.password', null);
-    const user = await findByEmail(this.app.db, email);
-    if (user && verifyPassword(user, password)) {
+    const user = await verifyCredentials(this.app.db, email, password);
+    if (user) {
       return this.success(user);
     }
 
