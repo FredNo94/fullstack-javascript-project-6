@@ -151,7 +151,7 @@ describe('test labels CRUD', () => {
     expect(label).toMatchObject(params);
     // флеш-сообщение об успешном создании
     const indexResponse = await followFlash(response, app.reverse('labels'));
-    expect(indexResponse.body).toContain('Label created successfully');
+    expect(indexResponse.body).toContain('Метка успешно создана');
   });
 
   it('create with invalid data', async () => {
@@ -179,7 +179,7 @@ describe('test labels CRUD', () => {
       expect(response.statusCode).toBe(200);
       // флеш-сообщение об ошибке
       expect(response.body).toContain('role="alert"');
-      expect(response.body).toContain('Failed to create label');
+      expect(response.body).toContain('Не удалось создать метку');
       // сообщение об ошибке валидации у поля ввода
       expect(response.body).toContain('border-red-500');
     });
@@ -216,7 +216,7 @@ describe('test labels CRUD', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.body).toContain('role="alert"');
-    expect(response.body).toContain('Failed to update label');
+    expect(response.body).toContain('Не удалось изменить метку');
     expect(response.body).toContain('border-red-500');
     const actualLabel = await findById(app.db, label.id);
     expect(actualLabel?.name).toBe(label.name);
@@ -240,7 +240,7 @@ describe('test labels CRUD', () => {
     const actualLabel = await findById(app.db, label.id);
     expect(actualLabel?.name).toBe(params.name);
     const indexResponse = await followFlash(response, app.reverse('labels'));
-    expect(indexResponse.body).toContain('Label updated successfully');
+    expect(indexResponse.body).toContain('Метка успешно изменена');
   });
 
   it('delete', async () => {
@@ -256,7 +256,7 @@ describe('test labels CRUD', () => {
     expect(response.headers.location).toBe(app.reverse('labels'));
     expect(await findById(app.db, label.id)).toBeUndefined();
     const indexResponse = await followFlash(response, app.reverse('labels'));
-    expect(indexResponse.body).toContain('Label deleted successfully');
+    expect(indexResponse.body).toContain('Метка успешно удалена');
   });
 
   it('delete is forbidden for a label linked to a task', async () => {
@@ -273,7 +273,7 @@ describe('test labels CRUD', () => {
     expect(response.headers.location).toBe(app.reverse('labels'));
     expect(await findById(app.db, label.id)).toBeDefined();
     const indexResponse = await followFlash(response, app.reverse('labels'));
-    expect(indexResponse.body).toContain('Impossible to delete label connected to a task');
+    expect(indexResponse.body).toContain('Не удалось удалить метку');
   });
 
   it('returns 404 for unknown label', async () => {

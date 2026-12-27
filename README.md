@@ -12,7 +12,7 @@
 ## Стек
 
 - JavaScript, Node.js 24+
-- Fastify, Eta, i18next
+- Fastify, Eta, i18next (интерфейс русский, как в демонстрационном проекте; переводы — в `server/locales/`, английский — fallback)
 - Аутентификация: `@fastify/passport` + `@fastify/secure-session`, пароли — bcrypt (`bcryptjs`)
 - Drizzle ORM, PostgreSQL (локально — встроенный PGlite)
 - Tailwind CSS, Vite

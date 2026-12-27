@@ -99,6 +99,12 @@ describe('test tasks CRUD', () => {
     expect(await findTaskByName(testData.tasks.new.name)).toBeUndefined();
     const actualTask = await findById(app.db, existingTask.id);
     expect(actualTask?.name).toBe(existingTask.name);
+
+    // после редиректа гость видит сообщение о необходимости авторизации
+    const [anonymousResponse] = responses;
+    const flashResponse = await followFlash(anonymousResponse, app.reverse('root'));
+    expect(flashResponse.statusCode).toBe(200);
+    expect(flashResponse.body).toContain('Доступ запрещён! Пожалуйста, авторизируйтесь.');
   });
 
   it('tasks link is shown only to authenticated users', async () => {
@@ -141,11 +147,11 @@ describe('test tasks CRUD', () => {
     expect(response.body).toContain('id="data_labelIds"');
     expect(response.body).toContain('multiple');
     // подписи полей формы
-    expect(response.body).toContain('for="data_name">Name</label>');
-    expect(response.body).toContain('for="data_description">Description</label>');
-    expect(response.body).toContain('for="data_statusId">Status</label>');
-    expect(response.body).toContain('for="data_executorId">Executor</label>');
-    expect(response.body).toContain('for="data_labelIds">Labels</label>');
+    expect(response.body).toContain('for="data_name">Наименование</label>');
+    expect(response.body).toContain('for="data_description">Описание</label>');
+    expect(response.body).toContain('for="data_statusId">Статус</label>');
+    expect(response.body).toContain('for="data_executorId">Исполнитель</label>');
+    expect(response.body).toContain('for="data_labelIds">Метки</label>');
 
     // в селектах есть все статусы, пользователи и метки
     const statuses = await findAllStatuses(app.db);
@@ -176,8 +182,8 @@ describe('test tasks CRUD', () => {
       expect(response.body).toContain(task.name);
       expect(response.body).toContain(`href="/tasks/${task.id}"`);
       expect(response.body).toContain(`/tasks/${task.id}/edit`);
-      // чужие задачи удалять нельзя, поэтому кнопки удаления нет
-      expect(response.body).not.toContain(`action="/tasks/${task.id}"`);
+      // кнопка удаления есть у всех задач: запрет на удаление чужой задачи проверяет сервер
+      expect(response.body).toContain(`action="/tasks/${task.id}"`);
     });
   });
 
@@ -193,15 +199,15 @@ describe('test tasks CRUD', () => {
     expect(response.body).toContain('action="/tasks" method="get"');
     // селекты фильтра: статус, исполнитель и метка
     expect(response.body).toContain('id="data_status" name="statusId"');
-    expect(response.body).toContain('for="data_status">Status</label>');
+    expect(response.body).toContain('for="data_status">Статус</label>');
     expect(response.body).toContain('id="data_executor" name="executorId"');
-    expect(response.body).toContain('for="data_executor">Executor</label>');
+    expect(response.body).toContain('for="data_executor">Исполнитель</label>');
     expect(response.body).toContain('id="data_label" name="labelId"');
-    expect(response.body).toContain('for="data_label">Label</label>');
+    expect(response.body).toContain('for="data_label">Метка</label>');
     // чекбокс «только мои задачи» и кнопка «показать»
     expect(response.body).toContain('id="data_isCreatorUser" name="isCreatorUser"');
-    expect(response.body).toContain('Only my tasks');
-    expect(response.body).toContain('value="Show"');
+    expect(response.body).toContain('Только мои задачи');
+    expect(response.body).toContain('value="Показать"');
 
     const statuses = await findAllStatuses(app.db);
     statuses.forEach((status) => {
@@ -440,7 +446,7 @@ describe('test tasks CRUD', () => {
     expect(taskDetails.labels.map(({ name }) => name)).toEqual(['Важное', 'Документация']);
     // флеш-сообщение об успешном создании
     const indexResponse = await followFlash(response, app.reverse('tasks'));
-    expect(indexResponse.body).toContain('Task created successfully');
+    expect(indexResponse.body).toContain('Задача успешно создана');
   });
 
   it('create ignores duplicate labels', async () => {
@@ -503,7 +509,7 @@ describe('test tasks CRUD', () => {
       expect(response.statusCode).toBe(200);
       // флеш-сообщение об ошибке
       expect(response.body).toContain('role="alert"');
-      expect(response.body).toContain('Failed to create task');
+      expect(response.body).toContain('Не удалось создать задачу');
       // сообщение об ошибке валидации у поля ввода
       expect(response.body).toContain('border-red-500');
     });
@@ -596,7 +602,7 @@ describe('test tasks CRUD', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.body).toContain('role="alert"');
-    expect(response.body).toContain('Failed to update task');
+    expect(response.body).toContain('Не удалось изменить задачу');
     expect(response.body).toContain('border-red-500');
     const actualTask = await findById(app.db, task.id);
     expect(actualTask?.name).toBe(task.name);
@@ -631,7 +637,7 @@ describe('test tasks CRUD', () => {
     // набор меток задачи заменён на выбранный в форме
     expect(actualTask.labels.map(({ id }) => id)).toEqual(params.labelIds);
     const indexResponse = await followFlash(response, app.reverse('tasks'));
-    expect(indexResponse.body).toContain('Task updated successfully');
+    expect(indexResponse.body).toContain('Задача успешно изменена');
   });
 
   it('update with unknown label', async () => {
@@ -648,8 +654,8 @@ describe('test tasks CRUD', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.body).toContain('role="alert"');
-    expect(response.body).toContain('Failed to update task');
-    expect(response.body).toContain('Label not found');
+    expect(response.body).toContain('Не удалось изменить задачу');
+    expect(response.body).toContain('Метка не найдена');
     // набор меток задачи не изменился
     const actualTask = await findById(app.db, task.id);
     expect(actualTask.labels.map(({ id }) => id)).toEqual(testData.tasks.updated.labelIds);
@@ -699,7 +705,7 @@ describe('test tasks CRUD', () => {
     expect(response.headers.location).toBe(app.reverse('tasks'));
     expect(await findById(app.db, task.id)).toBeDefined();
     const indexResponse = await followFlash(response, app.reverse('tasks'));
-    expect(indexResponse.body).toContain('Failed to delete task');
+    expect(indexResponse.body).toContain('Задачу может удалить только её автор');
   });
 
   it('delete by creator', async () => {
@@ -715,7 +721,7 @@ describe('test tasks CRUD', () => {
     expect(response.headers.location).toBe(app.reverse('tasks'));
     expect(await findById(app.db, task.id)).toBeUndefined();
     const indexResponse = await followFlash(response, app.reverse('tasks'));
-    expect(indexResponse.body).toContain('Task deleted successfully');
+    expect(indexResponse.body).toContain('Задача успешно удалена');
   });
 
   it('returns 404 for unknown task', async () => {

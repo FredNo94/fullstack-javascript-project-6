@@ -59,7 +59,6 @@ export default {
         },
         delete: {
           error: 'Failed to delete status',
-          errorTask: 'Impossible to delete status connected to a task',
           success: 'Status deleted successfully',
         },
       },
@@ -73,7 +72,7 @@ export default {
           success: 'Task updated successfully',
         },
         delete: {
-          error: 'Failed to delete task',
+          error: 'Only the author can delete a task',
           success: 'Task deleted successfully',
         },
       },
@@ -88,7 +87,6 @@ export default {
         },
         delete: {
           error: 'Failed to delete label',
-          errorTask: 'Impossible to delete label connected to a task',
           success: 'Label deleted successfully',
         },
       },

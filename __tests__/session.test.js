@@ -54,6 +54,22 @@ describe('test session', () => {
     expect(responseSignOut.statusCode).toBe(302);
   });
 
+  it('does not sign in with a wrong password', async () => {
+    const response = await app.inject({
+      method: 'POST',
+      url: app.reverse('session'),
+      payload: {
+        data: { ...testData.users.existing, password: 'wrong-password' },
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain('role="alert"');
+    expect(response.body).toContain('Неправильный емейл или пароль');
+    // кнопка выхода не появляется: пользователь остался анонимным
+    expect(response.body).not.toContain('value="Выход"');
+  });
+
   afterAll(async () => {
     // await knex.migrate.rollback();
     await app.close();

@@ -62,7 +62,8 @@ const setUpStaticAssets = (app) => {
 
 const setupLocalization = async () => {
   await i18next.init({
-    lng: 'en',
+    // интерфейс как в демонстрационном проекте — русский, переводы лежат в i18next (ru/en)
+    lng: 'ru',
     fallbackLng: 'en',
     // debug: isDevelopment,
     resources: {

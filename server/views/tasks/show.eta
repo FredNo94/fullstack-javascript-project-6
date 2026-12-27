@@ -24,14 +24,12 @@
     </div>
     <div class="flex items-center gap-2">
       <a class="rounded bg-blue-600 px-4 py-1 font-medium text-white hover:bg-blue-700" href="<%= it.route('editTask', { id: it.task.id }) %>"><%= it.t('views.tasks.buttons.edit') %></a>
-      <% if (it.currentUserId === it.task.creatorId) { %>
       <%~ include("../mixins/buttonTo", {
         action: it.route('deleteTask', { id: it.task.id }),
         method: 'delete',
         class: 'cursor-pointer rounded bg-red-600 px-4 py-1 font-medium text-white hover:bg-red-700',
         value: it.t('views.tasks.buttons.delete'),
       }) %>
-      <% } %>
     </div>
   </div>
 </div>

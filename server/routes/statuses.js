@@ -97,7 +97,7 @@ export default (app) => {
 
       // статус, связанный хотя бы с одной задачей, удалить нельзя
       if (await existsByStatus(app.db, statusId)) {
-        req.flash('error', i18next.t('flash.statuses.delete.errorTask'));
+        req.flash('error', i18next.t('flash.statuses.delete.error'));
         reply.redirect(app.reverse('statuses'));
         return reply;
       }

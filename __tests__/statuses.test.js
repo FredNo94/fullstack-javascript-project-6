@@ -177,7 +177,7 @@ describe('test statuses CRUD', () => {
     expect(status).toMatchObject(params);
     // флеш-сообщение об успешном создании
     const indexResponse = await followFlash(response, app.reverse('statuses'));
-    expect(indexResponse.body).toContain('Status created successfully');
+    expect(indexResponse.body).toContain('Статус успешно создан');
   });
 
   it('create with invalid data', async () => {
@@ -205,7 +205,7 @@ describe('test statuses CRUD', () => {
       expect(response.statusCode).toBe(200);
       // флеш-сообщение об ошибке
       expect(response.body).toContain('role="alert"');
-      expect(response.body).toContain('Failed to create status');
+      expect(response.body).toContain('Не удалось создать статус');
       // сообщение об ошибке валидации у поля ввода
       expect(response.body).toContain('border-red-500');
     });
@@ -242,7 +242,7 @@ describe('test statuses CRUD', () => {
 
     expect(response.statusCode).toBe(200);
     expect(response.body).toContain('role="alert"');
-    expect(response.body).toContain('Failed to update status');
+    expect(response.body).toContain('Не удалось изменить статус');
     expect(response.body).toContain('border-red-500');
     const actualStatus = await findById(app.db, status.id);
     expect(actualStatus?.name).toBe(status.name);
@@ -266,7 +266,7 @@ describe('test statuses CRUD', () => {
     const actualStatus = await findById(app.db, status.id);
     expect(actualStatus?.name).toBe(params.name);
     const indexResponse = await followFlash(response, app.reverse('statuses'));
-    expect(indexResponse.body).toContain('Status updated successfully');
+    expect(indexResponse.body).toContain('Статус успешно изменён');
   });
 
   it('delete', async () => {
@@ -282,7 +282,7 @@ describe('test statuses CRUD', () => {
     expect(response.headers.location).toBe(app.reverse('statuses'));
     expect(await findById(app.db, status.id)).toBeUndefined();
     const indexResponse = await followFlash(response, app.reverse('statuses'));
-    expect(indexResponse.body).toContain('Status deleted successfully');
+    expect(indexResponse.body).toContain('Статус успешно удалён');
   });
 
   it('delete is forbidden for a status linked to a task', async () => {
@@ -299,7 +299,7 @@ describe('test statuses CRUD', () => {
     expect(response.headers.location).toBe(app.reverse('statuses'));
     expect(await findById(app.db, status.id)).toBeDefined();
     const indexResponse = await followFlash(response, app.reverse('statuses'));
-    expect(indexResponse.body).toContain('Impossible to delete status connected to a task');
+    expect(indexResponse.body).toContain('Не удалось удалить статус');
   });
 
   it('returns 404 for unknown status', async () => {

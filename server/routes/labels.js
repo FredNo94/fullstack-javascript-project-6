@@ -97,7 +97,7 @@ export default (app) => {
 
       // метку, связанную хотя бы с одной задачей, удалить нельзя
       if (await existsByLabel(app.db, labelId)) {
-        req.flash('error', i18next.t('flash.labels.delete.errorTask'));
+        req.flash('error', i18next.t('flash.labels.delete.error'));
         reply.redirect(app.reverse('labels'));
         return reply;
       }

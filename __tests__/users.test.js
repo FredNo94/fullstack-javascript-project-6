@@ -140,9 +140,8 @@ describe('test users CRUD', () => {
     });
   });
 
-  it('index shows actions only for the current user', async () => {
+  it('index shows actions to authenticated users and hides them from anonymous', async () => {
     const cookie = await signIn(testData.users.existing);
-    const currentUser = await getExistingUser();
     const users = await findAll(app.db);
     const response = await app.inject({
       method: 'GET',
@@ -151,13 +150,22 @@ describe('test users CRUD', () => {
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.body).toContain(`/users/${currentUser.id}/edit`);
-    users
-      .filter((user) => user.id !== currentUser.id)
-      .forEach((user) => {
-        expect(response.body).not.toContain(`/users/${user.id}/edit`);
-        expect(response.body).not.toContain(`action="/users/${user.id}"`);
-      });
+    // кнопки есть у всех строк: запрет на действия с чужим пользователем проверяет сервер
+    users.forEach((user) => {
+      expect(response.body).toContain(`/users/${user.id}/edit`);
+      expect(response.body).toContain(`action="/users/${user.id}"`);
+    });
+
+    const anonymousResponse = await app.inject({
+      method: 'GET',
+      url: app.reverse('users'),
+    });
+
+    expect(anonymousResponse.statusCode).toBe(200);
+    users.forEach((user) => {
+      expect(anonymousResponse.body).not.toContain(`/users/${user.id}/edit`);
+      expect(anonymousResponse.body).not.toContain(`action="/users/${user.id}"`);
+    });
   });
 
   it('edit is not available for anonymous users', async () => {
@@ -190,7 +198,9 @@ describe('test users CRUD', () => {
       url: app.reverse('users'),
       cookies: { [flashCookie.name]: flashCookie.value },
     });
-    expect(indexResponse.body).toContain('You cannot update or delete another user');
+    expect(indexResponse.body).toContain(
+      'Вы не можете редактировать или удалять другого пользователя',
+    );
   });
 
   it('edit own profile', async () => {
@@ -387,7 +397,7 @@ describe('test users CRUD', () => {
       url: app.reverse('users'),
       cookies: { [flashCookie.name]: flashCookie.value },
     });
-    expect(indexResponse.body).toContain('Failed to delete user');
+    expect(indexResponse.body).toContain('Не удалось удалить пользователя');
   });
 
   it('signs in a user with a legacy sha256 digest and upgrades it to bcrypt', async () => {
