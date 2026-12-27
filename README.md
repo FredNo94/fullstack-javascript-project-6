@@ -1,5 +1,6 @@
 # Менеджер задач (JS)
 
+[![CI](https://github.com/FredNo94/fullstack-javascript-project-6/actions/workflows/ci.yml/badge.svg)](https://github.com/FredNo94/fullstack-javascript-project-6/actions/workflows/ci.yml)
 [![hexlet-check](https://github.com/FredNo94/fullstack-javascript-project-6/actions/workflows/hexlet-check.yml/badge.svg)](https://github.com/FredNo94/fullstack-javascript-project-6/actions)
 
 На практике узнаете про проектирование баз данных, PaaS, мониторинг ошибок, Vite, ORM, фреймворк Fastify, шаблонизацию и Tailwind CSS.

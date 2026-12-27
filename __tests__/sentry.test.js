@@ -5,17 +5,21 @@ import http from 'node:http';
 import fastify from 'fastify';
 
 const originalDsn = process.env.SENTRY_DSN;
+// Доставка события может занимать несколько секунд, поэтому ждём с запасом
+const deliveryTimeout = 20000;
 
-const waitFor = async (predicate, timeout = 3000) => {
+const sleep = (ms) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+const waitFor = async (predicate, timeout = deliveryTimeout) => {
   const startedAt = Date.now();
   while (!predicate()) {
     if (Date.now() - startedAt > timeout) {
       throw new Error('Коллектор не получил событие');
     }
-    // eslint-disable-next-line no-await-in-loop
-    await new Promise((resolve) => {
-      setTimeout(resolve, 20);
-    });
+    await sleep(20);
   }
 };
 
@@ -27,6 +31,10 @@ describe('sentry', () => {
   let app;
   /** @type {typeof import('@sentry/node')} */
   let Sentry;
+
+  // Sentry шлёт в коллектор разные конверты: события об ошибках, сессии, client reports.
+  // Событием об ошибке считаем только конверт с элементом события.
+  const errorEvents = () => payloads.filter((payload) => /"type"\s*:\s*"event"/.test(payload));
 
   beforeAll(async () => {
     // Локальный коллектор заменяет Sentry: принимает события по DSN и складывает их в payloads
@@ -62,25 +70,26 @@ describe('sentry', () => {
     Sentry = await import('@sentry/node');
     await init(app);
     await app.ready();
-  });
+  }, 30000);
 
   it('отправляет в коллектор ошибки обработчиков маршрутов', async () => {
     const res = await app.inject({ method: 'GET', url: '/__test-error' });
     expect(res.statusCode).toBe(500);
 
     await Sentry.flush(2000);
-    await waitFor(() => payloads.length === 1);
-    expect(payloads).toHaveLength(1);
-    expect(payloads[0]).toContain('Sentry test failure');
-  });
+    await waitFor(() => errorEvents().length > 0);
+    expect(errorEvents()).toHaveLength(1);
+    expect(errorEvents()[0]).toContain('Sentry test failure');
+  }, 30000);
 
   it('не отправляет в коллектор ответы 404', async () => {
     const res = await app.inject({ method: 'GET', url: '/wrong-path' });
     expect(res.statusCode).toBe(404);
 
     await Sentry.flush(500);
-    expect(payloads).toHaveLength(1);
-  });
+    await sleep(1000);
+    expect(errorEvents()).toHaveLength(1);
+  }, 30000);
 
   afterAll(async () => {
     await app.close();
