@@ -17,6 +17,12 @@ export default {
         emailTaken: 'Этот email уже зарегистрирован',
         passwordLength: 'Не меньше 3 символов',
       },
+      statuses: {
+        nameTaken: 'Статус с таким наименованием уже существует',
+      },
+      labels: {
+        nameTaken: 'Метка с таким наименованием уже существует',
+      },
       tasks: {
         statusNotFound: 'Статус не найден',
         executorNotFound: 'Исполнитель не найден',

@@ -4,7 +4,7 @@ import fastify from 'fastify';
 
 import init from '../server/plugin.js';
 import { runMigrations } from '../server/db/index.js';
-import { findAll, findById } from '../server/lib/labels.js';
+import { create, findAll, findById } from '../server/lib/labels.js';
 import { getTestData, prepareData } from './helpers/index.js';
 
 describe('test labels CRUD', () => {
@@ -186,6 +186,66 @@ describe('test labels CRUD', () => {
     expect(await findAll(app.db)).toHaveLength(labelsCount);
   });
 
+  it('create with duplicate name', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const params = testData.labels.new;
+    const labelsCount = (await findAll(app.db)).length;
+    const response = await app.inject({
+      method: 'POST',
+      url: app.reverse('labels'),
+      cookies: cookie,
+      payload: {
+        data: params,
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain('role="alert"');
+    expect(response.body).toContain('Не удалось создать метку');
+    expect(response.body).toContain('Метка с таким наименованием уже существует');
+    expect(await findAll(app.db)).toHaveLength(labelsCount);
+  });
+
+  it('update to a name of another label', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const label = await findLabelByName(testData.labels.new.name);
+    // имя уже занято другой меткой из фикстур
+    const [anotherLabel] = await findAll(app.db);
+    const response = await app.inject({
+      method: 'PATCH',
+      url: app.reverse('updateLabel', { id: label.id }),
+      cookies: cookie,
+      payload: {
+        data: { name: anotherLabel.name },
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain('role="alert"');
+    expect(response.body).toContain('Не удалось изменить метку');
+    expect(response.body).toContain('Метка с таким наименованием уже существует');
+    const actualLabel = await findById(app.db, label.id);
+    expect(actualLabel?.name).toBe(label.name);
+  });
+
+  it('update keeps own name', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const label = await findLabelByName(testData.labels.new.name);
+    const response = await app.inject({
+      method: 'PATCH',
+      url: app.reverse('updateLabel', { id: label.id }),
+      cookies: cookie,
+      payload: {
+        data: { name: label.name },
+      },
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe(app.reverse('labels'));
+    const actualLabel = await findById(app.db, label.id);
+    expect(actualLabel?.name).toBe(label.name);
+  });
+
   it('edit page', async () => {
     const cookie = await signIn(testData.users.existing);
     const label = await findLabelByName(testData.labels.new.name);
@@ -274,6 +334,14 @@ describe('test labels CRUD', () => {
     expect(await findById(app.db, label.id)).toBeDefined();
     const indexResponse = await followFlash(response, app.reverse('labels'));
     expect(indexResponse.body).toContain('Не удалось удалить метку');
+  });
+
+  it('database rejects a label with a duplicate name', async () => {
+    const [existingLabel] = await findAll(app.db);
+    // 23505 — нарушение ограничения уникальности в PostgreSQL
+    await expect(create(app.db, { name: existingLabel.name })).rejects.toMatchObject({
+      cause: { code: '23505' },
+    });
   });
 
   it('returns 404 for unknown label', async () => {

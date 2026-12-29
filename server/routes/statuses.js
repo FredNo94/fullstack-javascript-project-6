@@ -46,7 +46,7 @@ export default (app) => {
     })
     .post('/statuses', options('createStatus'), async (req, reply) => {
       const data = getFormData(req);
-      const errors = validate(data);
+      const errors = await validate(app.db, data);
 
       if (!_.isEmpty(errors)) {
         req.flash('error', i18next.t('flash.statuses.create.error'));
@@ -71,7 +71,7 @@ export default (app) => {
       }
 
       const data = getFormData(req);
-      const errors = validate(data);
+      const errors = await validate(app.db, data, { id: statusId });
 
       if (!_.isEmpty(errors)) {
         req.flash('error', i18next.t('flash.statuses.update.error'));

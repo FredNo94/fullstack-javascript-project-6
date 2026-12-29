@@ -46,7 +46,7 @@ export default (app) => {
     })
     .post('/labels', options('createLabel'), async (req, reply) => {
       const data = getFormData(req);
-      const errors = validate(data);
+      const errors = await validate(app.db, data);
 
       if (!_.isEmpty(errors)) {
         req.flash('error', i18next.t('flash.labels.create.error'));
@@ -71,7 +71,7 @@ export default (app) => {
       }
 
       const data = getFormData(req);
-      const errors = validate(data);
+      const errors = await validate(app.db, data, { id: labelId });
 
       if (!_.isEmpty(errors)) {
         req.flash('error', i18next.t('flash.labels.update.error'));

@@ -4,7 +4,7 @@ import fastify from 'fastify';
 
 import init from '../server/plugin.js';
 import { runMigrations } from '../server/db/index.js';
-import { findAll, findById } from '../server/lib/statuses.js';
+import { create, findAll, findById } from '../server/lib/statuses.js';
 import { getTestData, prepareData } from './helpers/index.js';
 
 describe('test statuses CRUD', () => {
@@ -212,6 +212,66 @@ describe('test statuses CRUD', () => {
     expect(await findAll(app.db)).toHaveLength(statusesCount);
   });
 
+  it('create with duplicate name', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const params = testData.statuses.new;
+    const statusesCount = (await findAll(app.db)).length;
+    const response = await app.inject({
+      method: 'POST',
+      url: app.reverse('statuses'),
+      cookies: cookie,
+      payload: {
+        data: params,
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain('role="alert"');
+    expect(response.body).toContain('Не удалось создать статус');
+    expect(response.body).toContain('Статус с таким наименованием уже существует');
+    expect(await findAll(app.db)).toHaveLength(statusesCount);
+  });
+
+  it('update to a name of another status', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const status = await findStatusByName(testData.statuses.new.name);
+    // имя уже занято другим статусом из фикстур
+    const [anotherStatus] = await findAll(app.db);
+    const response = await app.inject({
+      method: 'PATCH',
+      url: app.reverse('updateStatus', { id: status.id }),
+      cookies: cookie,
+      payload: {
+        data: { name: anotherStatus.name },
+      },
+    });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toContain('role="alert"');
+    expect(response.body).toContain('Не удалось изменить статус');
+    expect(response.body).toContain('Статус с таким наименованием уже существует');
+    const actualStatus = await findById(app.db, status.id);
+    expect(actualStatus?.name).toBe(status.name);
+  });
+
+  it('update keeps own name', async () => {
+    const cookie = await signIn(testData.users.existing);
+    const status = await findStatusByName(testData.statuses.new.name);
+    const response = await app.inject({
+      method: 'PATCH',
+      url: app.reverse('updateStatus', { id: status.id }),
+      cookies: cookie,
+      payload: {
+        data: { name: status.name },
+      },
+    });
+
+    expect(response.statusCode).toBe(302);
+    expect(response.headers.location).toBe(app.reverse('statuses'));
+    const actualStatus = await findById(app.db, status.id);
+    expect(actualStatus?.name).toBe(status.name);
+  });
+
   it('edit page', async () => {
     const cookie = await signIn(testData.users.existing);
     const status = await findStatusByName(testData.statuses.new.name);
@@ -300,6 +360,14 @@ describe('test statuses CRUD', () => {
     expect(await findById(app.db, status.id)).toBeDefined();
     const indexResponse = await followFlash(response, app.reverse('statuses'));
     expect(indexResponse.body).toContain('Не удалось удалить статус');
+  });
+
+  it('database rejects a status with a duplicate name', async () => {
+    const [existingStatus] = await findAll(app.db);
+    // 23505 — нарушение ограничения уникальности в PostgreSQL
+    await expect(create(app.db, { name: existingStatus.name })).rejects.toMatchObject({
+      cause: { code: '23505' },
+    });
   });
 
   it('returns 404 for unknown status', async () => {

@@ -17,6 +17,12 @@ export default {
         emailTaken: 'This email is already registered',
         passwordLength: 'Must be at least 3 characters',
       },
+      statuses: {
+        nameTaken: 'Status with this name already exists',
+      },
+      labels: {
+        nameTaken: 'Label with this name already exists',
+      },
       tasks: {
         statusNotFound: 'Status not found',
         executorNotFound: 'Executor not found',

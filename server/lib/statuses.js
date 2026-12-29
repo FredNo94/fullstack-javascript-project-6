@@ -11,6 +11,11 @@ export const findById = async (db, id) => {
   return status;
 };
 
+export const findByName = async (db, name) => {
+  const [status] = await db.select().from(taskStatuses).where(eq(taskStatuses.name, name));
+  return status;
+};
+
 export const create = (db, { name }) => db.insert(taskStatuses).values({ name });
 
 export const update = (db, id, { name }) =>
@@ -20,13 +25,21 @@ export const remove = (db, id) => db.delete(taskStatuses).where(eq(taskStatuses.
 
 /**
  * Возвращает ошибки в виде { поле: [{ message }] }, пустой объект означает валидные данные.
+ * При обновлении существующего статуса передавайте его id в options.id:
+ * имя не считается занятым самим статусом.
  */
-export const validate = (data) => {
+export const validate = async (db, data, options = {}) => {
+  const { id: currentStatusId } = options;
   const errors = {};
   const name = data?.name ?? '';
 
   if (name.length === 0) {
     errors.name = [{ message: i18next.t('validation.required') }];
+  } else {
+    const existingStatus = await findByName(db, name);
+    if (existingStatus && existingStatus.id !== currentStatusId) {
+      errors.name = [{ message: i18next.t('validation.statuses.nameTaken') }];
+    }
   }
 
   return errors;
